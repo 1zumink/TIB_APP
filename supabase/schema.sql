@@ -48,6 +48,7 @@ create table if not exists public.deadlines (
   title      text not null,
   project    text not null default '',
   date       date not null,
+  tag        text,                             -- Учебный | Коммерческий | Личный
   owner_id   uuid references public.profiles(id) on delete set null,
   status     text not null default 'active',
   created_at timestamptz not null default now()
@@ -70,8 +71,10 @@ create table if not exists public.tasks (
   title       text not null,
   description text not null default '',
   date        date,
+  tag         text,                            -- Учебный | Коммерческий | Личный
   status      text not null default 'open',   -- open | claimed | done
-  assignee_id uuid references public.profiles(id) on delete set null,
+  assignees   uuid[] not null default '{}',   -- несколько человек на одной таске
+  assignee_id uuid references public.profiles(id) on delete set null, -- legacy, не используется
   created_by  uuid references public.profiles(id) on delete set null,
   created_at  timestamptz not null default now()
 );

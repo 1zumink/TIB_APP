@@ -30,7 +30,7 @@ export const fromDeadline = (r: any): Deadline => ({
   title: r.title,
   project: r.project ?? '',
   date: r.date,
-  ownerId: r.owner_id,
+  tag: r.tag ?? undefined,
   status: r.status,
   createdAt: r.created_at ? new Date(r.created_at).getTime() : Date.now(),
 });
@@ -50,8 +50,10 @@ export const fromTask = (r: any): Task => ({
   title: r.title,
   description: r.description ?? '',
   date: r.date ?? undefined,
+  tag: r.tag ?? undefined,
   status: r.status,
-  assigneeId: r.assignee_id ?? undefined,
+  // `assignees` replaced the single assignee_id; fall back to it for old rows.
+  assignees: r.assignees ?? (r.assignee_id ? [r.assignee_id] : []),
   createdBy: r.created_by,
   createdAt: r.created_at ? new Date(r.created_at).getTime() : Date.now(),
 });

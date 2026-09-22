@@ -17,8 +17,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, space, type } from '../theme';
-import { Avatar, T } from './ui';
-import { Member } from '../types';
+import { T } from './ui';
 import { WEEKDAYS_RU, fmtLong, parseISO, toISO, todayISO } from '../lib/date';
 
 const AnimatedInput = Animated.createAnimatedComponent(TextInput);
@@ -26,45 +25,6 @@ const clamp01 = (v: number) => {
   'worklet';
   return Math.max(0, Math.min(1, v));
 };
-
-export function MemberSelect({
-  label,
-  members,
-  value,
-  onChange,
-}: {
-  label: string;
-  members: Member[];
-  value: string;
-  onChange: (id: string) => void;
-}) {
-  return (
-    <View style={{ marginBottom: space.lg }}>
-      <T variant="label" style={{ marginBottom: 8 }}>
-        {label}
-      </T>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {members.map((m) => (
-            <AnimatedSegment
-              key={m.id}
-              label={m.name}
-              active={m.id === value}
-              onPress={() => onChange(m.id)}
-              leading={<Avatar member={m} size={24} />}
-              activeBg={colors.white}
-              inactiveBg={colors.surface}
-              activeFg={colors.black}
-              inactiveFg={colors.text}
-              textStyle={{ fontSize: 15, fontWeight: '700', marginLeft: 8 }}
-              style={styles.memberChip}
-            />
-          ))}
-        </View>
-      </ScrollView>
-    </View>
-  );
-}
 
 /**
  * Text field whose border warms to red while focused. The state is already
@@ -351,16 +311,5 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: radius.pill,
     backgroundColor: colors.surfaceHi,
-  },
-  memberChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 8,
-    paddingRight: 14,
-    paddingVertical: 6,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.stroke,
   },
 });

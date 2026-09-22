@@ -17,10 +17,10 @@ export const SEED: AppData = {
     { id: 'm5', name: 'Лёха', firstName: 'Лёха', lastName: '', role: 'UX / Research', roleSecondary: '', code: 'TIB-005', color: '#9E77ED', phone: '', website: '', handle: '', signature: 'ilya' },
   ],
   deadlines: [
-    { id: 'd1', title: 'Финальный кейс для Behance', project: 'Portfolio', date: rel(2), ownerId: 'm1', status: 'active', createdAt: Date.now() },
-    { id: 'd2', title: 'Отправить лендинг клиенту', project: 'Nova Studio', date: rel(0), ownerId: 'm2', status: 'active', createdAt: Date.now() },
-    { id: 'd3', title: 'Гайдлайн бренда v2', project: 'TIB Brand', date: rel(6), ownerId: 'm3', status: 'active', createdAt: Date.now() },
-    { id: 'd4', title: 'Иллюстрации для мерча', project: 'Merch drop', date: rel(-1), ownerId: 'm4', status: 'active', createdAt: Date.now() },
+    { id: 'd1', title: 'Финальный кейс для Behance', project: 'Portfolio', date: rel(2), status: 'active', createdAt: Date.now() },
+    { id: 'd2', title: 'Отправить лендинг клиенту', project: 'Nova Studio', date: rel(0), status: 'active', createdAt: Date.now() },
+    { id: 'd3', title: 'Гайдлайн бренда v2', project: 'TIB Brand', date: rel(6), status: 'active', createdAt: Date.now() },
+    { id: 'd4', title: 'Иллюстрации для мерча', project: 'Merch drop', date: rel(-1), status: 'active', createdAt: Date.now() },
   ],
   workHours: [
     { id: 'w1', title: 'Общий co-work', weekday: 2, start: '18:00', end: '21:00', attendees: ['m1', 'm2', 'm3'], createdBy: 'm1' },
@@ -28,9 +28,9 @@ export const SEED: AppData = {
     { id: 'w3', title: 'Спринт по проектам', weekday: 6, start: '12:00', end: '17:00', attendees: ['m1', 'm2', 'm3', 'm4', 'm5'], createdBy: 'm1' },
   ],
   tasks: [
-    { id: 't1', title: 'Собрать мудборд для дропа', description: 'Нужно 20–30 референсов в фигме, стиль — helvetica swag, чб + красный.', date: rel(3), status: 'open', createdBy: 'm1', createdAt: Date.now() },
-    { id: 't2', title: 'Экспорт ассетов под Android', description: 'Иконки в 1x/2x/3x, положить в общий диск.', date: rel(5), status: 'claimed', assigneeId: 'm3', createdBy: 'm2', createdAt: Date.now() },
-    { id: 't3', title: 'Написать тексты для сайта', description: 'Секции about / works / contact. Тон — дерзкий, коротко.', status: 'open', createdBy: 'm2', createdAt: Date.now() },
+    { id: 't1', title: 'Собрать мудборд для дропа', description: 'Нужно 20–30 референсов в фигме, стиль — helvetica swag, чб + красный.', date: rel(3), status: 'open', assignees: [], createdBy: 'm1', createdAt: Date.now() },
+    { id: 't2', title: 'Экспорт ассетов под Android', description: 'Иконки в 1x/2x/3x, положить в общий диск.', date: rel(5), status: 'claimed', assignees: ['m3'], createdBy: 'm2', createdAt: Date.now() },
+    { id: 't3', title: 'Написать тексты для сайта', description: 'Секции about / works / contact. Тон — дерзкий, коротко.', status: 'open', assignees: [], createdBy: 'm2', createdAt: Date.now() },
   ],
   events: [
     { id: 'e1', title: 'Design Weekend', kind: 'Конференция', date: rel(9), location: 'Москва, Хлебозавод', addedBy: 'm1', going: ['m1', 'm2'] },

@@ -236,7 +236,7 @@ export default function Home() {
                     {nextDeadline.title}
                   </T>
                   <T variant="body" color="rgba(255,255,255,0.75)" style={{ marginTop: 8 }}>
-                    Ответственный: {memberById(nextDeadline.ownerId)?.name} · {fmtShort(nextDeadline.date)}
+                    {fmtShort(nextDeadline.date)}
                   </T>
                 </Card>
               </Pressable>
@@ -274,7 +274,7 @@ export default function Home() {
                       <View style={[styles.agendaDot, { backgroundColor: colors.red }]} />
                       <View style={{ flex: 1 }}>
                         <T variant="title">{d.title}</T>
-                        <T variant="small">Дедлайн · {memberById(d.ownerId)?.name}</T>
+                        <T variant="small">Дедлайн</T>
                       </View>
                       <Tag label={d.project} color={colors.red} />
                     </Pressable>
@@ -287,7 +287,11 @@ export default function Home() {
                       <View style={{ flex: 1 }}>
                         <T variant="title">{t.title}</T>
                         <T variant="small">
-                          Таска · {t.status === 'open' ? 'свободна' : t.status === 'done' ? 'готово' : `делает ${memberById(t.assigneeId || '')?.name ?? ''}`}
+                          Таска · {t.status === 'open'
+                            ? 'свободна'
+                            : t.status === 'done'
+                            ? 'готово'
+                            : `делают: ${t.assignees.map((a) => memberById(a)?.name).filter(Boolean).join(', ')}`}
                         </T>
                       </View>
                     </Pressable>

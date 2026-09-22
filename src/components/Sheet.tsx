@@ -37,6 +37,8 @@ export function useLastValue<T>(value: T | null | undefined): T | null {
 
 /** Past this share of its own height, or this fast, the sheet is going away. */
 const DISMISS_RATIO = 0.3;
+/** …but never more than this: a share of a full-height sheet is a long haul. */
+const DISMISS_MAX = 180;
 const DISMISS_VELOCITY = 700; // px/s — a flick is enough, distance optional
 
 /**
@@ -53,11 +55,18 @@ export function Sheet({
   onClose,
   title,
   children,
+  footer,
 }: {
   visible: boolean;
   onClose: () => void;
   title: string;
   children: React.ReactNode;
+  /**
+   * Pinned under the scroll area. The primary action goes here so it is on
+   * screen from the moment the sheet opens — the form is tall enough that it
+   * would otherwise sit below the fold and have to be scrolled for every time.
+   */
+  footer?: React.ReactNode;
 }) {
   const insets = useSafeAreaInsets();
   // Keep the modal mounted through the exit animation, then drop it.
@@ -121,7 +130,7 @@ export function Sheet({
       y.value = event.translationY < 0 ? event.translationY * 0.15 : event.translationY;
     })
     .onEnd((event) => {
-      const far = event.translationY > height.value * DISMISS_RATIO;
+      const far = event.translationY > Math.min(height.value * DISMISS_RATIO, DISMISS_MAX);
       const fast = event.translationY > 12 && event.velocityY > DISMISS_VELOCITY;
       if (far || fast) {
         runOnJS(dismiss)();
@@ -148,7 +157,10 @@ export function Sheet({
         >
           <Animated.View
             onLayout={(e) => onLayout(e.nativeEvent.layout.height)}
-            style={[styles.sheet, { paddingBottom: insets.bottom + space.lg }, sheetStyle]}
+            // Stops below the status bar rather than under it: the strip of
+            // backdrop left showing is what still reads as a sheet, and it
+            // stays tappable to dismiss.
+            style={[styles.sheet, { marginTop: insets.top }, sheetStyle]}
           >
             <GestureDetector gesture={pan}>
               <View style={styles.dragArea} collapsable={false}>
@@ -160,12 +172,21 @@ export function Sheet({
               <IconButton icon="close" tone="surface" size={38} onPress={onClose} />
             </View>
             <ScrollView
+              style={{ flex: 1 }}
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
-              contentContainerStyle={{ paddingTop: space.sm }}
+              contentContainerStyle={{
+                paddingTop: space.sm,
+                paddingBottom: footer ? space.lg : insets.bottom + space.lg,
+              }}
             >
               {children}
             </ScrollView>
+            {footer ? (
+              <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>
+                {footer}
+              </View>
+            ) : null}
           </Animated.View>
         </KeyboardAvoidingView>
       </GestureHandlerRootView>
@@ -177,13 +198,21 @@ const styles = StyleSheet.create({
   backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.6)' },
   wrap: { flex: 1, justifyContent: 'flex-end' },
   sheet: {
+    flex: 1,
     backgroundColor: colors.bgElevated,
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
     paddingHorizontal: space.xl,
-    maxHeight: '88%',
     borderTopWidth: 1,
     borderColor: colors.stroke,
+  },
+  footer: {
+    paddingTop: space.md,
+    marginHorizontal: -space.xl,
+    paddingHorizontal: space.xl,
+    borderTopWidth: 1,
+    borderColor: colors.stroke,
+    backgroundColor: colors.bgElevated,
   },
   dragArea: {
     height: 36,

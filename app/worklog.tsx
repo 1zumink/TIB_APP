@@ -137,7 +137,19 @@ function LogFormSheet({
   const [project, setProject] = useState(existing?.project ?? '');
 
   return (
-    <Sheet visible={visible} onClose={onClose} title={existing ? 'Запись' : 'Что сделал?'}>
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      title={existing ? 'Запись' : 'Что сделал?'}
+      footer={
+        <Button
+          title={existing ? 'Сохранить' : 'Добавить в лог'}
+          tone="red"
+          disabled={!desc.trim()}
+          onPress={() => onSubmit({ description: desc.trim(), project: project.trim() || undefined }, existing?.id)}
+        />
+      }
+    >
       {!existing ? (
         <View style={styles.autoRow}>
           <Ionicons name="person-circle" size={18} color={colors.red} />
@@ -148,12 +160,6 @@ function LogFormSheet({
       ) : null}
       <Field label="Описание" value={desc} onChangeText={setDesc} placeholder="Напр. Отрисовал 6 иконок для мерча" multiline autoFocus={!existing} />
       <Field label="Проект (необязательно)" value={project} onChangeText={setProject} placeholder="Напр. Merch drop" />
-      <Button
-        title={existing ? 'Сохранить' : 'Добавить в лог'}
-        tone="red"
-        disabled={!desc.trim()}
-        onPress={() => onSubmit({ description: desc.trim(), project: project.trim() || undefined }, existing?.id)}
-      />
       {existing ? (
         <Button title="Удалить" tone="ghost" icon="trash-outline" style={{ marginTop: 10 }} onPress={() => onDelete(existing.id)} />
       ) : null}

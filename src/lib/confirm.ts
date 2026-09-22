@@ -1,6 +1,24 @@
 import { Alert, Platform } from 'react-native';
 
 /**
+ * Cross-platform message box.
+ *
+ * `Alert.alert` renders nothing on web, and the app is deployed there too — so
+ * anything worth interrupting someone with has to go through here, or it is
+ * silent for half the users.
+ */
+export function notify(title: string, message?: string) {
+  if (Platform.OS === 'web') {
+    if (typeof window !== 'undefined') {
+      // eslint-disable-next-line no-alert
+      window.alert(message ? `${title}\n\n${message}` : title);
+    }
+    return;
+  }
+  Alert.alert(title, message || undefined);
+}
+
+/**
  * Cross-platform confirm. React Native's Alert doesn't reliably show on web,
  * so there we fall back to window.confirm. onConfirm runs only if the user agrees.
  */

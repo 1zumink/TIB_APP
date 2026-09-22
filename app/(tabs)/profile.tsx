@@ -31,8 +31,9 @@ export default function Profile() {
     setEditing(true);
   };
 
-  const myDeadlines = data.deadlines.filter((d) => d.ownerId === me.id && d.status === 'active').length;
-  const myTasks = data.tasks.filter((t) => t.assigneeId === me.id && t.status !== 'done').length;
+  // Deadlines belong to the team now, so this counts what is open for everyone.
+  const openDeadlines = data.deadlines.filter((d) => d.status === 'active').length;
+  const myTasks = data.tasks.filter((t) => t.assignees.includes(me.id) && t.status !== 'done').length;
   const myLogs = data.log.filter((l) => l.authorId === me.id).length;
 
   return (
@@ -61,7 +62,7 @@ export default function Profile() {
       {/* Stats */}
       <MotionView delay={40} style={styles.stats}>
         <Pressable style={styles.stat} onPress={() => router.push('/deadlines')}>
-          <AnimatedCount value={myDeadlines} style={type.h1} />
+          <AnimatedCount value={openDeadlines} style={type.h1} />
           <T variant="small">дедлайнов</T>
         </Pressable>
         <View style={styles.statDivider} />

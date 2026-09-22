@@ -8,6 +8,40 @@ import { useSupabaseStore } from './useSupabaseStore';
 
 const STORAGE_KEY = 'tib.app.data.v1';
 
+/**
+ * Bring a saved blob up to the current shape.
+ *
+ * Anything written before a field existed comes back without it, and the app
+ * reads these straight into render — a task saved under the old single-assignee
+ * model has no `assignees` at all, and mapping over it throws on open. Old data
+ * outlives every refactor, so it gets normalised on the way in.
+ */
+function migrate(saved: Partial<AppData>): AppData {
+  const base = { ...SEED, ...saved };
+  return {
+    ...base,
+    tasks: (base.tasks ?? []).map((t) => {
+      const legacy = (t as Task & { assigneeId?: ID }).assigneeId;
+      const assignees = t.assignees ?? (legacy ? [legacy] : []);
+      return {
+        ...t,
+        assignees,
+        status: t.status === 'done' ? 'done' : assignees.length ? 'claimed' : 'open',
+      };
+    }),
+    members: (base.members ?? []).map((m) => ({
+      ...m,
+      firstName: m.firstName ?? '',
+      lastName: m.lastName ?? '',
+      roleSecondary: m.roleSecondary ?? '',
+      phone: m.phone ?? '',
+      website: m.website ?? '',
+      handle: m.handle ?? '',
+      signature: m.signature ?? 'ilya',
+    })),
+  };
+}
+
 function uid(prefix = 'id'): string {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 }
@@ -42,10 +76,14 @@ export interface StoreContextValue {
   removeWorkHour: (id: ID) => void;
 
   // tasks
-  addTask: (input: Omit<Task, 'id' | 'createdAt' | 'status' | 'assigneeId' | 'createdBy'>) => void;
-  updateTask: (id: ID, patch: Partial<Pick<Task, 'title' | 'description' | 'date'>>) => void;
+  addTask: (input: Omit<Task, 'id' | 'createdAt' | 'status' | 'assignees' | 'createdBy'>) => void;
+  updateTask: (id: ID, patch: Partial<Pick<Task, 'title' | 'description' | 'date' | 'tag'>>) => void;
+  /** put yourself on a task — the same move whether it was free or already taken */
   claimTask: (id: ID) => void;
+  /** take yourself off; it goes back to free once nobody is left */
   releaseTask: (id: ID) => void;
+  /** hand it over: you step off, they step on */
+  transferTask: (id: ID, toMemberId: ID) => void;
   completeTask: (id: ID) => void;
   removeTask: (id: ID) => void;
 
@@ -77,7 +115,7 @@ function useLocalStore(): StoreContextValue {
     (async () => {
       try {
         const raw = await AsyncStorage.getItem(STORAGE_KEY);
-        if (raw) setData({ ...SEED, ...(JSON.parse(raw) as AppData) });
+        if (raw) setData(migrate(JSON.parse(raw) as Partial<AppData>));
       } catch {
         // ignore, fall back to seed
       } finally {
@@ -170,7 +208,7 @@ function useLocalStore(): StoreContextValue {
         setData((d) => ({
           ...d,
           tasks: [
-            { ...input, id: uid('t'), status: 'open', createdBy: d.currentUserId, createdAt: Date.now() },
+            { ...input, id: uid('t'), status: 'open', assignees: [], createdBy: d.currentUserId, createdAt: Date.now() },
             ...d.tasks,
           ],
         })),
@@ -179,17 +217,38 @@ function useLocalStore(): StoreContextValue {
           ...d,
           tasks: d.tasks.map((t) => (t.id === id ? { ...t, ...patch } : t)),
         })),
+      transferTask: (id, toMemberId) =>
+        setData((d) => ({
+          ...d,
+          tasks: d.tasks.map((t) =>
+            t.id === id
+              ? {
+                  ...t,
+                  status: 'claimed',
+                  assignees: [...t.assignees.filter((a) => a !== d.currentUserId && a !== toMemberId), toMemberId],
+                }
+              : t
+          ),
+        })),
+
       claimTask: (id) =>
         setData((d) => ({
           ...d,
           tasks: d.tasks.map((t) =>
-            t.id === id ? { ...t, status: 'claimed', assigneeId: d.currentUserId } : t
+            t.id === id && !t.assignees.includes(d.currentUserId)
+              ? { ...t, status: 'claimed', assignees: [...t.assignees, d.currentUserId] }
+              : t
           ),
         })),
       releaseTask: (id) =>
         setData((d) => ({
           ...d,
-          tasks: d.tasks.map((t) => (t.id === id ? { ...t, status: 'open', assigneeId: undefined } : t)),
+          tasks: d.tasks.map((t) => {
+            if (t.id !== id) return t;
+            const assignees = t.assignees.filter((a) => a !== d.currentUserId);
+            // Only the last one to leave sets it free again.
+            return { ...t, assignees, status: assignees.length ? 'claimed' : 'open' };
+          }),
         })),
       completeTask: (id) =>
         setData((d) => ({

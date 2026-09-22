@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, Image, StyleSheet, View } from 'react-native';
+import { Image, Platform, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Sheet } from './Sheet';
 import { ChipSelect, Field } from './form';
@@ -7,6 +7,7 @@ import { MotionPressable as Pressable, haptics } from './motion';
 import { Button, T } from './ui';
 import { SIGNATURE_KEYS, SIGNATURE_LABELS, SignatureKey } from './cardArt';
 import { pickFromCamera, pickFromFiles, pickFromLibrary, uploadPortrait } from '../lib/photo';
+import { notify } from '../lib/confirm';
 import { nextPhoneValue } from '../lib/phone';
 import { colors, radius, space } from '../theme';
 import { Member, ProfilePatch } from '../types';
@@ -53,7 +54,7 @@ export function ProfileSheet({
       const result = await pick();
       if (!result) return; // cancelled
       if ('error' in result) {
-        Alert.alert('Не получилось', result.error);
+        notify('Не получилось', result.error);
         return;
       }
       // Upload before showing it: the preview then proves the photo is on the
@@ -61,7 +62,7 @@ export function ProfileSheet({
       setPhotoUrl(await uploadPortrait(result.uri, member.id));
       haptics.success();
     } catch (e: any) {
-      Alert.alert('Не получилось', String(e?.message ?? e));
+      notify('Не получилось', String(e?.message ?? e));
     } finally {
       setPicking(false);
     }
@@ -82,7 +83,12 @@ export function ProfileSheet({
     });
 
   return (
-    <Sheet visible={visible} onClose={onClose} title="Карточка">
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      title="Карточка"
+      footer={<Button title="Сохранить" tone="red" loading={picking} onPress={submit} />}
+    >
       <T variant="label" style={{ marginBottom: space.md }}>
         Фото
       </T>
@@ -91,7 +97,11 @@ export function ProfileSheet({
         <View style={styles.photoActions}>
           <PhotoButton icon="images-outline" label="Галерея" onPress={() => runPicker(pickFromLibrary)} />
           <PhotoButton icon="camera-outline" label="Камера" onPress={() => runPicker(pickFromCamera)} />
-          <PhotoButton icon="folder-outline" label="Файл" onPress={() => runPicker(pickFromFiles)} />
+          {/* expo-file-system's picker is a no-op on web; the gallery button
+              already opens the system file dialog there. */}
+          {Platform.OS === 'web' ? null : (
+            <PhotoButton icon="folder-outline" label="Файл" onPress={() => runPicker(pickFromFiles)} />
+          )}
           {photoUrl ? (
             <PhotoButton icon="close" label="Убрать" onPress={() => setPhotoUrl('')} />
           ) : null}
@@ -153,9 +163,6 @@ export function ProfileSheet({
         autoCapitalize="none"
       />
 
-      <View style={{ marginTop: space.sm }}>
-        <Button title="Сохранить" tone="red" loading={picking} onPress={submit} />
-      </View>
     </Sheet>
   );
 }

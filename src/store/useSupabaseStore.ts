@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
 import { supabase, MEMBER_PALETTE } from '../lib/supabase';
+import { notify } from '../lib/confirm';
 import { AppData, ID, Member } from '../types';
 import { fromDeadline, fromEvent, fromLog, fromProfile, fromTask, fromWorkHour } from './mappers';
 import { composeName } from '../lib/member';
@@ -128,7 +128,7 @@ export function useSupabaseStore(): StoreContextValue {
       }
       console.warn('[supabase]', error.message);
       const missingColumn = /column .* does not exist|schema cache/i.test(error.message ?? '');
-      Alert.alert(
+      notify(
         what ? `Не удалось сохранить: ${what}` : 'Не удалось сохранить',
         missingColumn
           ? 'В базе нет нужных колонок. Прогони supabase/migration-card-fields.sql в SQL Editor.'
@@ -200,7 +200,7 @@ export function useSupabaseStore(): StoreContextValue {
             title: input.title,
             project: input.project,
             date: input.date,
-            owner_id: input.ownerId,
+            tag: input.tag ?? null,
             status: 'active',
           })
         ),
@@ -209,7 +209,7 @@ export function useSupabaseStore(): StoreContextValue {
         if (patch.title !== undefined) row.title = patch.title;
         if (patch.project !== undefined) row.project = patch.project;
         if (patch.date !== undefined) row.date = patch.date;
-        if (patch.ownerId !== undefined) row.owner_id = patch.ownerId;
+        if (patch.tag !== undefined) row.tag = patch.tag ?? null;
         if (patch.status !== undefined) row.status = patch.status;
         write(sb.from('deadlines').update(row).eq('id', id));
       },
@@ -256,7 +256,9 @@ export function useSupabaseStore(): StoreContextValue {
             title: input.title,
             description: input.description,
             date: input.date ?? null,
+            tag: input.tag ?? null,
             status: 'open',
+            assignees: [],
             created_by: userId,
           })
         ),
@@ -265,12 +267,41 @@ export function useSupabaseStore(): StoreContextValue {
         if (patch.title !== undefined) row.title = patch.title;
         if (patch.description !== undefined) row.description = patch.description;
         if (patch.date !== undefined) row.date = patch.date ?? null;
+        if (patch.tag !== undefined) row.tag = patch.tag ?? null;
         write(sb.from('tasks').update(row).eq('id', id));
       },
-      claimTask: (id) =>
-        write(sb.from('tasks').update({ status: 'claimed', assignee_id: userId }).eq('id', id)),
-      releaseTask: (id) =>
-        write(sb.from('tasks').update({ status: 'open', assignee_id: null }).eq('id', id)),
+      /*
+       * Assignees are an array now, so these are read-modify-write rather than a
+       * plain column set. Reading from the copy already in state keeps it to one
+       * round trip; a refetch follows every write anyway.
+       */
+      claimTask: (id) => {
+        const task = data.tasks.find((t) => t.id === id);
+        if (!task || !userId || task.assignees.includes(userId)) return;
+        write(
+          sb
+            .from('tasks')
+            .update({ status: 'claimed', assignees: [...task.assignees, userId] })
+            .eq('id', id)
+        );
+      },
+      releaseTask: (id) => {
+        const task = data.tasks.find((t) => t.id === id);
+        if (!task || !userId) return;
+        const assignees = task.assignees.filter((a) => a !== userId);
+        write(
+          sb
+            .from('tasks')
+            .update({ assignees, status: assignees.length ? 'claimed' : 'open' })
+            .eq('id', id)
+        );
+      },
+      transferTask: (id, toMemberId) => {
+        const task = data.tasks.find((t) => t.id === id);
+        if (!task || !userId) return;
+        const assignees = [...task.assignees.filter((a) => a !== userId && a !== toMemberId), toMemberId];
+        write(sb.from('tasks').update({ assignees, status: 'claimed' }).eq('id', id));
+      },
       completeTask: (id) => write(sb.from('tasks').update({ status: 'done' }).eq('id', id)),
       removeTask: (id) => write(sb.from('tasks').delete().eq('id', id)),
 

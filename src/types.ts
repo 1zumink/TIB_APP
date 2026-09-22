@@ -62,8 +62,9 @@ export interface Deadline {
   project: string;
   /** ISO date string (yyyy-mm-dd) */
   date: string;
-  ownerId: ID;
   status: DeadlineStatus;
+  /** kind of work — see TAGS; absent means untagged */
+  tag?: string;
   createdAt: number;
 }
 
@@ -87,9 +88,11 @@ export interface Task {
   title: string;
   description: string;
   date?: string; // deadline iso
+  /** kind of work — see TAGS; absent means untagged */
+  tag?: string;
   status: TaskStatus;
-  /** who took it, if any */
-  assigneeId?: ID;
+  /** everyone working on it — empty means free to take */
+  assignees: ID[];
   createdBy: ID;
   createdAt: number;
 }

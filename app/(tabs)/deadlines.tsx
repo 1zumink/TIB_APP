@@ -11,19 +11,20 @@ import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
-import { Avatar, Button, Fab, Pill, T, Tag } from '@/components/ui';
+import { Button, Fab, Pill, T, Tag } from '@/components/ui';
 import { Sheet, useLastValue } from '@/components/Sheet';
-import { DateField, Field, MemberSelect } from '@/components/form';
+import { ChipSelect, DateField, Field } from '@/components/form';
 import { useStore } from '@/store/StoreContext';
 import { colors, radius, space } from '@/theme';
 import { countdown, daysLeft, fmtShort, todayISO } from '@/lib/date';
 import { confirm } from '@/lib/confirm';
+import { NO_TAG, TAG_OPTIONS, tagColor } from '@/lib/tags';
 import { Deadline } from '@/types';
 
-type Filter = 'all' | 'active' | 'mine' | 'done';
+type Filter = 'all' | 'active' | 'done';
 
 export default function Deadlines() {
-  const { data, me, memberById, addDeadline, updateDeadline, toggleDeadlineDone, removeDeadline } = useStore();
+  const { data, addDeadline, updateDeadline, toggleDeadlineDone, removeDeadline } = useStore();
   const [filter, setFilter] = useState<Filter>('active');
   const [editing, setEditing] = useState<Deadline | 'new' | null>(null);
   const shownEditing = useLastValue(editing);
@@ -32,19 +33,17 @@ export default function Deadlines() {
     let arr = [...data.deadlines];
     if (filter === 'active') arr = arr.filter((d) => d.status === 'active');
     if (filter === 'done') arr = arr.filter((d) => d.status === 'done');
-    if (filter === 'mine') arr = arr.filter((d) => d.ownerId === me.id);
     return arr.sort((a, b) => {
       if (a.status !== b.status) return a.status === 'done' ? 1 : -1;
       return daysLeft(a.date) - daysLeft(b.date);
     });
-  }, [data.deadlines, filter, me.id]);
+  }, [data.deadlines, filter]);
 
   return (
     <Screen fab={<Fab onPress={() => setEditing('new')} />}>
       <View style={styles.filters}>
         <Pill label="Активные" active={filter === 'active'} onPress={() => setFilter('active')} />
         <Pill label="Все" active={filter === 'all'} onPress={() => setFilter('all')} />
-        <Pill label="Мои" active={filter === 'mine'} onPress={() => setFilter('mine')} />
         <Pill label="Готово" active={filter === 'done'} onPress={() => setFilter('done')} />
       </View>
 
@@ -61,7 +60,6 @@ export default function Deadlines() {
         list.map((d, index) => {
           const cd = countdown(d.date);
           const done = d.status === 'done';
-          const owner = memberById(d.ownerId);
           return (
             <MotionRow key={d.id} index={index}>
               <Pressable onPress={() => setEditing(d)}>
@@ -73,12 +71,7 @@ export default function Deadlines() {
                     </T>
                     <View style={styles.metaRow}>
                       <Tag label={d.project} color={colors.textDim} />
-                      <View style={styles.owner}>
-                        <Avatar member={owner} size={18} />
-                        <T variant="small" style={{ marginLeft: 5 }}>
-                          {owner?.name}
-                        </T>
-                      </View>
+                      {d.tag ? <Tag label={d.tag} color={tagColor(d.tag)} /> : null}
                     </View>
                   </View>
                   {!done ? (
@@ -122,8 +115,6 @@ export default function Deadlines() {
         visible={editing !== null}
         editing={shownEditing}
         onClose={() => setEditing(null)}
-        members={data.members}
-        defaultOwner={me.id}
         onSave={(payload, id) => {
           if (id) updateDeadline(id, payload);
           else addDeadline(payload);
@@ -141,37 +132,44 @@ function DeadlineSheet({
   onClose,
   onSave,
   onDelete,
-  members,
-  defaultOwner,
 }: {
   editing: Deadline | 'new' | null;
   visible: boolean;
   onClose: () => void;
   onSave: (payload: Omit<Deadline, 'id' | 'createdAt' | 'status'>, id?: string) => void;
   onDelete: (id: string) => void;
-  members: { id: string; name: string; role: string; code: string; color: string }[];
-  defaultOwner: string;
 }) {
   const existing = editing && editing !== 'new' ? editing : null;
   const [title, setTitle] = useState(existing?.title ?? '');
   const [project, setProject] = useState(existing?.project ?? '');
   const [date, setDate] = useState(existing?.date ?? todayISO());
-  const [ownerId, setOwnerId] = useState(existing?.ownerId ?? defaultOwner);
+  const [tag, setTag] = useState(existing?.tag ?? NO_TAG);
 
   const valid = title.trim().length > 0 && project.trim().length > 0;
 
   return (
-    <Sheet visible={visible} onClose={onClose} title={existing ? 'Дедлайн' : 'Новый дедлайн'}>
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      title={existing ? 'Дедлайн' : 'Новый дедлайн'}
+      footer={
+        <Button
+          title={existing ? 'Сохранить' : 'Добавить дедлайн'}
+          tone="red"
+          disabled={!valid}
+          onPress={() =>
+            onSave(
+              { title: title.trim(), project: project.trim(), date, tag: tag === NO_TAG ? undefined : tag },
+              existing?.id
+            )
+          }
+        />
+      }
+    >
       <Field label="Что нужно сделать" value={title} onChangeText={setTitle} placeholder="Напр. Финальный кейс" autoFocus />
       <Field label="Проект" value={project} onChangeText={setProject} placeholder="Напр. Portfolio" />
-      <MemberSelect label="Ответственный" members={members as any} value={ownerId} onChange={setOwnerId} />
+      <ChipSelect label="Тег" options={TAG_OPTIONS} value={tag} onChange={setTag} />
       <DateField label="Дедлайн" value={date} onChange={setDate} />
-      <Button
-        title={existing ? 'Сохранить' : 'Добавить дедлайн'}
-        tone="red"
-        disabled={!valid}
-        onPress={() => onSave({ title: title.trim(), project: project.trim(), date, ownerId }, existing?.id)}
-      />
       {existing ? (
         <Button title="Удалить" tone="ghost" style={{ marginTop: 10 }} onPress={() => onDelete(existing.id)} />
       ) : null}
@@ -190,7 +188,6 @@ const styles = StyleSheet.create({
     marginBottom: space.sm,
   },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 },
-  owner: { flexDirection: 'row', alignItems: 'center' },
   cd: {
     alignItems: 'center',
     borderRadius: radius.md,

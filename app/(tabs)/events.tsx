@@ -173,17 +173,23 @@ function EventFormSheet({
   const [location, setLocation] = useState(existing?.location ?? '');
 
   return (
-    <Sheet visible={visible} onClose={onClose} title={existing ? 'Ивент' : 'Новый ивент'}>
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      title={existing ? 'Ивент' : 'Новый ивент'}
+      footer={
+        <Button
+          title={existing ? 'Сохранить' : 'Добавить ивент'}
+          tone="red"
+          disabled={!title.trim() || !location.trim()}
+          onPress={() => onSubmit({ title: title.trim(), kind, date, location: location.trim() }, existing?.id)}
+        />
+      }
+    >
       <Field label="Название" value={title} onChangeText={setTitle} placeholder="Напр. Design Weekend" autoFocus={!existing} />
       <ChipSelect label="Тип" options={KINDS} value={kind as any} onChange={(v) => setKind(v)} />
       <Field label="Место" value={location} onChangeText={setLocation} placeholder="Город, площадка или «Онлайн»" />
       <DateField label="Дата" value={date} onChange={setDate} />
-      <Button
-        title={existing ? 'Сохранить' : 'Добавить ивент'}
-        tone="red"
-        disabled={!title.trim() || !location.trim()}
-        onPress={() => onSubmit({ title: title.trim(), kind, date, location: location.trim() }, existing?.id)}
-      />
       {existing ? (
         <Button title="Удалить" tone="ghost" icon="trash-outline" style={{ marginTop: 10 }} onPress={() => onDelete(existing.id)} />
       ) : null}

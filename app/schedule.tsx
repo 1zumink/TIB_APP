@@ -175,7 +175,24 @@ function WorkHourFormSheet({
   const valid = title.trim() && timeOk(start) && timeOk(end);
 
   return (
-    <Sheet visible={visible} onClose={onClose} title={existing ? 'Co-work' : 'Новый co-work'}>
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      title={existing ? 'Co-work' : 'Новый co-work'}
+      footer={
+        <Button
+          title={existing ? 'Сохранить' : 'Добавить слот'}
+          tone="red"
+          disabled={!valid}
+          onPress={() =>
+            onSubmit(
+              { title: title.trim(), weekday: WEEKDAYS_RU.indexOf(weekday), start: start.trim(), end: end.trim() },
+              existing?.id
+            )
+          }
+        />
+      }
+    >
       <Field label="Название" value={title} onChangeText={setTitle} placeholder="Напр. Общий co-work" autoFocus={!existing} />
       <ChipSelect label="День недели" options={WEEKDAYS_RU} value={weekday as any} onChange={(v) => setWeekday(v)} />
       <View style={{ flexDirection: 'row', gap: space.md }}>
@@ -186,17 +203,6 @@ function WorkHourFormSheet({
           <Field label="Конец" value={end} onChangeText={setEnd} placeholder="21:00" />
         </View>
       </View>
-      <Button
-        title={existing ? 'Сохранить' : 'Добавить слот'}
-        tone="red"
-        disabled={!valid}
-        onPress={() =>
-          onSubmit(
-            { title: title.trim(), weekday: WEEKDAYS_RU.indexOf(weekday), start: start.trim(), end: end.trim() },
-            existing?.id
-          )
-        }
-      />
       {existing ? (
         <Button title="Удалить" tone="ghost" icon="trash-outline" style={{ marginTop: 10 }} onPress={() => onDelete(existing.id)} />
       ) : null}
