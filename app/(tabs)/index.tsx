@@ -25,8 +25,9 @@ import { Screen } from '@/components/Screen';
 import { AvatarStack, Button, Card, IconButton, T, Tag } from '@/components/ui';
 import { useStore } from '@/store/StoreContext';
 import { colors, radius, space, type } from '@/theme';
+import { t, valueLabel } from '@/lib/i18n';
 import {
-  WEEKDAYS_RU,
+  WEEKDAYS,
   countdown,
   daysLeft,
   fmtLong,
@@ -115,10 +116,10 @@ export default function Home() {
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
           <T variant="body" color={colors.textDim}>
-            Привет, {me.name} 👋
+            {t.home.hello(me.name)}
           </T>
           <T variant="display" style={{ marginTop: 4 }}>
-            Погнали{'\n'}продвигаться
+            {t.home.headline}
           </T>
         </View>
         <Pressable onPress={() => router.push('/profile')}>
@@ -169,7 +170,7 @@ export default function Home() {
           <Pressable style={styles.todayBtn} haptic="tap" onPress={goToday}>
             <Ionicons name="arrow-up" size={14} color={colors.white} style={{ transform: [{ rotate: '-45deg' }] }} />
             <T variant="small" color={colors.white} style={{ fontWeight: '800', marginLeft: 6 }}>
-              Сегодня
+              {t.home.today}
             </T>
           </Pressable>
         </Animated.View>
@@ -183,7 +184,7 @@ export default function Home() {
               <Card tone="paper" style={{ marginBottom: space.sm }}>
                 <View style={styles.rowBetween}>
                   <T variant="label" color="rgba(0,0,0,0.5)">
-                    {todaySessions.length ? 'Сегодня работаем вместе' : 'Ближайший co-work'}
+                    {todaySessions.length ? t.home.togetherToday : t.home.nextCowork}
                   </T>
                   <Ionicons name="arrow-forward" size={18} color={colors.black} />
                 </View>
@@ -196,14 +197,14 @@ export default function Home() {
                       <View style={styles.timePill}>
                         <Ionicons name="time-outline" size={15} color={colors.black} />
                         <T variant="body" color={colors.black} style={{ fontWeight: '700', marginLeft: 6 }}>
-                          {WEEKDAYS_RU[nextSession.weekday]} · {nextSession.start}–{nextSession.end}
+                          {WEEKDAYS[nextSession.weekday]} · {nextSession.start}–{nextSession.end}
                         </T>
                       </View>
                       <AvatarStack members={attendees} size={30} />
                     </View>
                     <View style={{ marginTop: 16 }}>
                       <Button
-                        title={iAttend ? 'Я в деле ✓' : 'Присоединиться'}
+                        title={iAttend ? t.common.imIn : t.common.join}
                         tone={iAttend ? 'red' : 'primary'}
                         onPress={() => toggleAttend(nextSession.id)}
                         style={{ backgroundColor: iAttend ? colors.red : colors.black }}
@@ -212,7 +213,7 @@ export default function Home() {
                   </>
                 ) : (
                   <T variant="body" color="rgba(0,0,0,0.6)" style={{ marginTop: 10 }}>
-                    Пока нет общих часов. Добавь первый слот →
+                    {t.home.noHours}
                   </T>
                 )}
               </Card>
@@ -224,7 +225,7 @@ export default function Home() {
                 <Card tone="red" style={{ marginBottom: space.sm }}>
                   <View style={styles.rowBetween}>
                     <T variant="label" color="rgba(255,255,255,0.7)">
-                      Ближайший дедлайн · {nextDeadline.project}
+                      {t.home.nextDeadline(nextDeadline.project)}
                     </T>
                     <View style={styles.cdPill}>
                       <T variant="small" color="#fff" style={{ fontWeight: '800' }}>
@@ -253,7 +254,7 @@ export default function Home() {
               <View style={styles.emptyDay}>
                 <Ionicons name="cafe-outline" size={30} color={colors.textFaint} />
                 <T variant="body" color={colors.textDim} style={{ marginTop: 10 }}>
-                  На этот день ничего нет 🎉
+                  {t.home.emptyDay}
                 </T>
               </View>
             ) : (
@@ -265,7 +266,7 @@ export default function Home() {
                       <T variant="title">{w.title}</T>
                       <T variant="small">Co-work · {w.start}–{w.end}</T>
                     </View>
-                    <Tag label="часы" color={colors.textDim} />
+                    <Tag label={t.home.hoursTag} color={colors.textDim} />
                   </MotionRow>
                 ))}
                 {agenda.deadlines.map((d, i) => (
@@ -274,24 +275,24 @@ export default function Home() {
                       <View style={[styles.agendaDot, { backgroundColor: colors.red }]} />
                       <View style={{ flex: 1 }}>
                         <T variant="title">{d.title}</T>
-                        <T variant="small">Дедлайн</T>
+                        <T variant="small">{t.home.deadlineKind}</T>
                       </View>
                       <Tag label={d.project} color={colors.red} />
                     </Pressable>
                   </MotionRow>
                 ))}
-                {agenda.tasks.map((t, i) => (
-                  <MotionRow key={t.id} index={agenda.sessions.length + agenda.deadlines.length + i}>
+                {agenda.tasks.map((task, i) => (
+                  <MotionRow key={task.id} index={agenda.sessions.length + agenda.deadlines.length + i}>
                     <Pressable style={styles.agendaRow} onPress={() => router.push('/tasks')}>
                       <View style={[styles.agendaDot, { backgroundColor: '#4C6FFF' }]} />
                       <View style={{ flex: 1 }}>
-                        <T variant="title">{t.title}</T>
+                        <T variant="title">{task.title}</T>
                         <T variant="small">
-                          Таска · {t.status === 'open'
-                            ? 'свободна'
-                            : t.status === 'done'
-                            ? 'готово'
-                            : `делают: ${t.assignees.map((a) => memberById(a)?.name).filter(Boolean).join(', ')}`}
+                          {t.home.taskKind} · {task.status === 'open'
+                            ? t.home.taskFree
+                            : task.status === 'done'
+                            ? t.home.taskDone
+                            : t.home.taskDoing(task.assignees.map((a) => memberById(a)?.name).filter(Boolean).join(', '))}
                         </T>
                       </View>
                     </Pressable>
@@ -306,7 +307,7 @@ export default function Home() {
                       <View style={[styles.agendaDot, { backgroundColor: '#12B76A' }]} />
                       <View style={{ flex: 1 }}>
                         <T variant="title">{e.title}</T>
-                        <T variant="small">{e.kind} · {e.location}</T>
+                        <T variant="small">{valueLabel(e.kind)} · {e.location}</T>
                       </View>
                     </Pressable>
                   </MotionRow>
@@ -325,14 +326,14 @@ export default function Home() {
             <Ionicons name="checkbox" size={20} color={colors.red} />
           </View>
           <AnimatedCount value={openTasks} style={[type.h1, { marginTop: 14 }]} />
-          <T variant="small">открытых тасок</T>
+          <T variant="small">{t.home.openTasks}</T>
         </Pressable>
         <Pressable style={styles.quickCard} onPress={() => router.push('/worklog')}>
           <View style={[styles.quickIcon, { backgroundColor: colors.surfaceHi }]}>
             <Ionicons name="document-text" size={20} color={colors.white} />
           </View>
           <AnimatedCount value={data.log.length} style={[type.h1, { marginTop: 14 }]} />
-          <T variant="small">записей в логе</T>
+          <T variant="small">{t.home.logEntries}</T>
         </Pressable>
       </View>
 
@@ -340,9 +341,9 @@ export default function Home() {
       <Pressable onPress={() => router.push('/events')} style={{ marginTop: space.sm }}>
         <Card tone="ghost" style={styles.eventsTeaser}>
           <View style={{ flex: 1 }}>
-            <T variant="label">Ивенты команды</T>
+            <T variant="label">{t.home.teamEvents}</T>
             <T variant="title" style={{ marginTop: 4 }}>
-              {data.events.length} впереди — митапы, хакатоны
+              {t.home.eventsAhead(data.events.length)}
             </T>
           </View>
           <IconButton icon="arrow-forward" tone="red" onPress={() => router.push('/events')} />
@@ -382,7 +383,7 @@ function DayCell({
   return (
     <Pressable onPress={onPress} style={[styles.day, !selected && today ? styles.dayToday : null, bg] as any}>
       <Animated.Text style={[type.h2, numColor]}>{day.getDate()}</Animated.Text>
-      <Animated.Text style={[type.small, dowColor]}>{WEEKDAYS_RU[day.getDay()]}</Animated.Text>
+      <Animated.Text style={[type.small, dowColor]}>{WEEKDAYS[day.getDay()]}</Animated.Text>
     </Pressable>
   );
 }

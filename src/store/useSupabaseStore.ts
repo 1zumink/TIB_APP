@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase, MEMBER_PALETTE } from '../lib/supabase';
 import { notify } from '../lib/confirm';
+import { t } from '../lib/i18n';
 import { AppData, ID, Member } from '../types';
 import { fromDeadline, fromEvent, fromLog, fromProfile, fromTask, fromWorkHour } from './mappers';
 import { composeName } from '../lib/member';
@@ -129,9 +130,9 @@ export function useSupabaseStore(): StoreContextValue {
       console.warn('[supabase]', error.message);
       const missingColumn = /column .* does not exist|schema cache/i.test(error.message ?? '');
       notify(
-        what ? `Не удалось сохранить: ${what}` : 'Не удалось сохранить',
+        what ? t.store.saveFailedWhat(what) : t.store.saveFailed,
         missingColumn
-          ? 'В базе нет нужных колонок. Прогони supabase/migration-card-fields.sql в SQL Editor.'
+          ? t.store.missingColumns
           : error.message
       );
     },
@@ -188,7 +189,7 @@ export function useSupabaseStore(): StoreContextValue {
         if (patch.handle !== undefined) row.handle = patch.handle;
         if (patch.photoUrl !== undefined) row.photo_url = patch.photoUrl;
         if (patch.signature !== undefined) row.signature = patch.signature;
-        write(sb.from('profiles').update(row).eq('id', userId), 'профиль');
+        write(sb.from('profiles').update(row).eq('id', userId), t.store.profile);
       },
 
       setCurrentUser: () => {}, // no-op with auth (you are the logged-in user)

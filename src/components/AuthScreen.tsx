@@ -28,6 +28,7 @@ import { Button, T } from './ui';
 import { TibLogo } from './TibLogo';
 import { useStore } from '../store/StoreContext';
 import { colors, radius, space } from '../theme';
+import { t } from '../lib/i18n';
 
 export function AuthScreen() {
   const insets = useSafeAreaInsets();
@@ -70,7 +71,7 @@ export function AuthScreen() {
         if (res?.error) setError(translate(res.error));
       }
     } catch (error) {
-      setError(translate(error instanceof Error ? error.message : 'Не удалось выполнить вход. Попробуйте ещё раз.'));
+      setError(translate(error instanceof Error ? error.message : t.auth.failed));
     } finally {
       setLoading(false);
     }
@@ -102,34 +103,34 @@ export function AuthScreen() {
         </T>
         <Animated.View key={mode} entering={fadeIn}>
           <T variant="body" color={colors.textDim} style={{ marginTop: 4, marginBottom: space.xxl }}>
-            {mode === 'in' ? 'С возвращением. Погнали продвигаться.' : 'Заводи аккаунт и подключайся к команде.'}
+            {mode === 'in' ? t.auth.welcomeBack : t.auth.createIntro}
           </T>
         </Animated.View>
 
         {/* tabs */}
         <View style={styles.tabs}>
-          <Tab label="Вход" active={mode === 'in'} onPress={() => setMode('in')} />
-          <Tab label="Регистрация" active={mode === 'up'} onPress={() => setMode('up')} />
+          <Tab label={t.auth.tabIn} active={mode === 'in'} onPress={() => setMode('in')} />
+          <Tab label={t.auth.tabUp} active={mode === 'up'} onPress={() => setMode('up')} />
         </View>
 
         {mode === 'up' ? (
           <Animated.View entering={fadeIn} exiting={fadeOut}>
-            <Input label="Имя" value={name} onChangeText={setName} placeholder="Как тебя показывать" autoCapitalize="words" />
+            <Input label={t.auth.name} value={name} onChangeText={setName} placeholder={t.auth.namePh} autoCapitalize="words" />
           </Animated.View>
         ) : null}
         <Input
-          label="Логин"
+          label={t.auth.login}
           value={login}
           onChangeText={setLogin}
-          placeholder="например: ilya"
+          placeholder={t.auth.loginPh}
           autoCapitalize="none"
           autoCorrect={false}
         />
         <Input
-          label="Пароль"
+          label={t.auth.password}
           value={password}
           onChangeText={setPassword}
-          placeholder="минимум 6 символов"
+          placeholder={t.auth.passwordPh}
           secureTextEntry
           autoCapitalize="none"
         />
@@ -154,7 +155,7 @@ export function AuthScreen() {
         {/* The button owns its own busy state — label and spinner swap in
             place, so the layout never jumps mid-submit. */}
         <Button
-          title={mode === 'in' ? 'Войти' : 'Создать аккаунт'}
+          title={mode === 'in' ? t.auth.submitIn : t.auth.submitUp}
           tone="red"
           loading={loading}
           disabled={!valid}
@@ -169,9 +170,9 @@ export function AuthScreen() {
           style={{ marginTop: space.xl, alignItems: 'center' }}
         >
           <T variant="small">
-            {mode === 'in' ? 'Нет аккаунта? ' : 'Уже есть аккаунт? '}
+            {mode === 'in' ? t.auth.noAccount : t.auth.haveAccount}
             <T variant="small" color={colors.red} style={{ fontWeight: '800' }}>
-              {mode === 'in' ? 'Регистрация' : 'Войти'}
+              {mode === 'in' ? t.auth.tabUp : t.auth.submitIn}
             </T>
           </T>
         </Pressable>
@@ -233,13 +234,12 @@ function Input({
 function translate(msg: string): string {
   const m = msg.toLowerCase();
   if (m.includes('timed out') || m.includes('timeout'))
-    return 'Сервер не ответил вовремя. Проверьте интернет или смените сеть и попробуйте ещё раз.';
-  if (m.includes('invalid login')) return 'Неверный логин или пароль';
-  if (m.includes('already registered') || m.includes('already been registered')) return 'Такой логин уже занят';
-  if (m.includes('password should be')) return 'Пароль слишком короткий (минимум 6 символов)';
-  if (m.includes('email not confirmed'))
-    return 'Нужно выключить подтверждение email в настройках Supabase';
-  if (m.includes('network') || m.includes('fetch')) return 'Нет связи с сервером';
+    return t.auth.errTimeout;
+  if (m.includes('invalid login')) return t.auth.errInvalid;
+  if (m.includes('already registered') || m.includes('already been registered')) return t.auth.errTaken;
+  if (m.includes('password should be')) return t.auth.errShort;
+  if (m.includes('email not confirmed')) return t.auth.errConfirm;
+  if (m.includes('network') || m.includes('fetch')) return t.auth.errNetwork;
   return msg;
 }
 

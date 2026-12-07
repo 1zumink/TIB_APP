@@ -1,4 +1,5 @@
 import { Alert, Platform } from 'react-native';
+import { t } from './i18n';
 
 /**
  * Cross-platform message box.
@@ -26,7 +27,7 @@ export function confirm(
   title: string,
   message: string,
   onConfirm: () => void,
-  confirmLabel = 'Удалить'
+  confirmLabel = t.common.delete
 ) {
   if (Platform.OS === 'web') {
     const text = message ? `${title}\n\n${message}` : title;
@@ -35,7 +36,7 @@ export function confirm(
     return;
   }
   Alert.alert(title, message || undefined, [
-    { text: 'Отмена', style: 'cancel' },
+    { text: t.common.cancel, style: 'cancel' },
     { text: confirmLabel, style: 'destructive', onPress: onConfirm },
   ]);
 }

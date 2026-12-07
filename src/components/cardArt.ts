@@ -7,16 +7,14 @@
  * proportional width/height to SvgXml, never by rewriting the markup.
  */
 
+import { t } from '../lib/i18n';
+
 /** Whose mark goes on the card. */
 export type SignatureKey = 'ilya' | 'borya' | 'taras';
 
 export const SIGNATURE_KEYS: SignatureKey[] = ['ilya', 'borya', 'taras'];
 
-export const SIGNATURE_LABELS: Record<SignatureKey, string> = {
-  ilya: 'Илья',
-  borya: 'Боря',
-  taras: 'Тарас',
-};
+export const SIGNATURE_LABELS: Record<SignatureKey, string> = t.card.signatures;
 
 /**
  * Where a mark sits on the 900 x 570 design, and how it is turned.

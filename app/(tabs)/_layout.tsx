@@ -2,15 +2,10 @@ import React from 'react';
 import { TopTabs } from 'expo-router/js-top-tabs';
 import { ArcTabs } from '@/components/ArcTabs';
 import { colors } from '@/theme';
+import { t } from '@/lib/i18n';
 
 /** What each page is called on the wheel. */
-const LABELS: Record<string, string> = {
-  index: 'Главная',
-  deadlines: 'Дедлайны',
-  tasks: 'Таски',
-  events: 'Ивенты',
-  profile: 'Профиль',
-};
+const LABELS: Record<string, string> = t.tabs;
 
 export default function TabsLayout() {
   return (

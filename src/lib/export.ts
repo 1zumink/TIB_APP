@@ -4,6 +4,7 @@ import * as Sharing from 'expo-sharing';
 import { cacheDirectory, EncodingType, writeAsStringAsync } from 'expo-file-system/legacy';
 import { LogEntry, Member } from '../types';
 import { fmtDateTime } from './date';
+import { t } from './i18n';
 
 interface ExportOpts {
   log: LogEntry[];
@@ -11,24 +12,25 @@ interface ExportOpts {
 }
 
 function buildWorkbook({ log, memberById }: ExportOpts) {
+  const h = t.export;
   const rows = log
     .slice()
     .sort((a, b) => b.at - a.at)
     .map((l, i) => ({
-      '№': i + 1,
-      Дата: fmtDateTime(l.at),
-      Автор: memberById(l.authorId)?.name ?? '—',
-      Проект: l.project ?? '',
-      Описание: l.description,
+      [h.num]: i + 1,
+      [h.date]: fmtDateTime(l.at),
+      [h.author]: memberById(l.authorId)?.name ?? '—',
+      [h.project]: l.project ?? '',
+      [h.description]: l.description,
     }));
 
   const ws = XLSX.utils.json_to_sheet(rows, {
-    header: ['№', 'Дата', 'Автор', 'Проект', 'Описание'],
+    header: [h.num, h.date, h.author, h.project, h.description],
   });
   ws['!cols'] = [{ wch: 5 }, { wch: 20 }, { wch: 16 }, { wch: 18 }, { wch: 60 }];
 
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'Лог работ');
+  XLSX.utils.book_append_sheet(wb, ws, t.export.sheetName);
   return wb;
 }
 
@@ -65,7 +67,7 @@ export async function exportLogToExcel(opts: ExportOpts): Promise<{ ok: boolean;
 
   await Sharing.shareAsync(uri, {
     mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    dialogTitle: 'Экспорт лога работ',
+    dialogTitle: t.export.dialogTitle,
     UTI: 'org.openxmlformats.spreadsheetml.sheet',
   });
   return { ok: true };

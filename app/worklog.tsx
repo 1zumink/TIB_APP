@@ -1,6 +1,6 @@
 import { MotionPressable as Pressable, MotionRow } from '@/components/motion';
 import React, { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,8 +11,9 @@ import { useStore } from '@/store/StoreContext';
 import { colors, radius, space } from '@/theme';
 import { fmtDateTime } from '@/lib/date';
 import { exportLogToExcel } from '@/lib/export';
-import { confirm } from '@/lib/confirm';
+import { confirm, notify } from '@/lib/confirm';
 import { LogEntry } from '@/types';
+import { t } from '@/lib/i18n';
 
 export default function WorkLog() {
   const router = useRouter();
@@ -29,12 +30,12 @@ export default function WorkLog() {
     try {
       const res = await exportLogToExcel({ log: data.log, memberById });
       if (!res.ok) {
-        if (res.reason === 'empty') Alert.alert('Лог пуст', 'Добавь хотя бы одну запись перед экспортом.');
-        else if (res.reason === 'sharing-unavailable') Alert.alert('Недоступно', 'Шаринг файлов недоступен на этом устройстве.');
-        else Alert.alert('Не получилось', 'Попробуй ещё раз.');
+        if (res.reason === 'empty') notify(t.worklog.emptyLogTitle, t.worklog.emptyLogMsg);
+        else if (res.reason === 'sharing-unavailable') notify(t.worklog.unavailable, t.worklog.unavailableMsg);
+        else notify(t.common.failed, t.worklog.tryAgain);
       }
     } catch (e: any) {
-      Alert.alert('Ошибка экспорта', String(e?.message ?? e));
+      notify(t.worklog.exportError, String(e?.message ?? e));
     } finally {
       setExporting(false);
     }
@@ -44,16 +45,16 @@ export default function WorkLog() {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <View style={[styles.topbar, { paddingTop: insets.top + 8 }]}>
         <IconButton icon="chevron-back" tone="surface" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-        <T variant="h2">Лог работ</T>
+        <T variant="h2">{t.worklog.title}</T>
         <IconButton icon="add" tone="red" onPress={() => setForm('new')} />
       </View>
 
       <View style={styles.exportRow}>
         <View style={{ flex: 1 }}>
-          <T variant="small">{sorted.length} записей</T>
-          <T variant="body" style={{ fontWeight: '700' }}>Кто что сделал</T>
+          <T variant="small">{t.worklog.count(sorted.length)}</T>
+          <T variant="body" style={{ fontWeight: '700' }}>{t.worklog.whoDid}</T>
         </View>
-        <Button title="Экспорт в Excel" tone="primary" icon="download-outline" loading={exporting} onPress={onExport} />
+        <Button title={t.worklog.export} tone="primary" icon="download-outline" loading={exporting} onPress={onExport} />
       </View>
 
       <ScrollView
@@ -63,7 +64,7 @@ export default function WorkLog() {
         {sorted.length === 0 ? (
           <View style={{ alignItems: 'center', paddingTop: 60 }}>
             <Ionicons name="document-text-outline" size={34} color={colors.textFaint} />
-            <T variant="small" style={{ marginTop: 10 }}>Пусто. Жми + и запиши, что сделал.</T>
+            <T variant="small" style={{ marginTop: 10 }}>{t.worklog.empty}</T>
           </View>
         ) : (
           sorted.map((l, index) => {
@@ -111,7 +112,7 @@ export default function WorkLog() {
           else addLog(p);
           setForm(null);
         }}
-        onDelete={(id) => confirm('Удалить запись?', '', () => { removeLog(id); setForm(null); })}
+        onDelete={(id) => confirm(t.worklog.deleteQ, '', () => { removeLog(id); setForm(null); })}
       />
     </View>
   );
@@ -140,10 +141,10 @@ function LogFormSheet({
     <Sheet
       visible={visible}
       onClose={onClose}
-      title={existing ? 'Запись' : 'Что сделал?'}
+      title={existing ? t.worklog.sheet : t.worklog.sheetNew}
       footer={
         <Button
-          title={existing ? 'Сохранить' : 'Добавить в лог'}
+          title={existing ? t.common.save : t.worklog.add}
           tone="red"
           disabled={!desc.trim()}
           onPress={() => onSubmit({ description: desc.trim(), project: project.trim() || undefined }, existing?.id)}
@@ -154,14 +155,16 @@ function LogFormSheet({
         <View style={styles.autoRow}>
           <Ionicons name="person-circle" size={18} color={colors.red} />
           <T variant="small" style={{ marginLeft: 6 }}>
-            Запишем на <T variant="small" color={colors.text} style={{ fontWeight: '800' }}>{authorName}</T> и поставим время автоматически
+            {t.worklog.autoBefore}
+            <T variant="small" color={colors.text} style={{ fontWeight: '800' }}>{authorName}</T>
+            {t.worklog.autoAfter}
           </T>
         </View>
       ) : null}
-      <Field label="Описание" value={desc} onChangeText={setDesc} placeholder="Напр. Отрисовал 6 иконок для мерча" multiline autoFocus={!existing} />
-      <Field label="Проект (необязательно)" value={project} onChangeText={setProject} placeholder="Напр. Merch drop" />
+      <Field label={t.common.description} value={desc} onChangeText={setDesc} placeholder={t.worklog.descPh} multiline autoFocus={!existing} />
+      <Field label={t.worklog.projectOptional} value={project} onChangeText={setProject} placeholder={t.worklog.projectPh} />
       {existing ? (
-        <Button title="Удалить" tone="ghost" icon="trash-outline" style={{ marginTop: 10 }} onPress={() => onDelete(existing.id)} />
+        <Button title={t.common.delete} tone="ghost" icon="trash-outline" style={{ marginTop: 10 }} onPress={() => onDelete(existing.id)} />
       ) : null}
     </Sheet>
   );

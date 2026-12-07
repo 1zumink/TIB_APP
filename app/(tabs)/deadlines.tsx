@@ -18,7 +18,8 @@ import { useStore } from '@/store/StoreContext';
 import { colors, radius, space } from '@/theme';
 import { countdown, daysLeft, fmtShort, todayISO } from '@/lib/date';
 import { confirm } from '@/lib/confirm';
-import { NO_TAG, TAG_OPTIONS, tagColor } from '@/lib/tags';
+import { NO_TAG, TAG_OPTIONS, tagColor, tagLabel } from '@/lib/tags';
+import { t } from '@/lib/i18n';
 import { Deadline } from '@/types';
 
 type Filter = 'all' | 'active' | 'done';
@@ -42,9 +43,9 @@ export default function Deadlines() {
   return (
     <Screen fab={<Fab onPress={() => setEditing('new')} />}>
       <View style={styles.filters}>
-        <Pill label="Активные" active={filter === 'active'} onPress={() => setFilter('active')} />
-        <Pill label="Все" active={filter === 'all'} onPress={() => setFilter('all')} />
-        <Pill label="Готово" active={filter === 'done'} onPress={() => setFilter('done')} />
+        <Pill label={t.deadlines.active} active={filter === 'active'} onPress={() => setFilter('active')} />
+        <Pill label={t.common.all} active={filter === 'all'} onPress={() => setFilter('all')} />
+        <Pill label={t.common.done} active={filter === 'done'} onPress={() => setFilter('done')} />
       </View>
 
       {/* Rows own their enter/exit/layout, so ticking one done or switching
@@ -53,7 +54,7 @@ export default function Deadlines() {
         <Animated.View style={{ paddingTop: 60, alignItems: 'center' }} entering={fadeIn} exiting={fadeOut}>
           <Ionicons name="flame-outline" size={34} color={colors.textFaint} />
           <T variant="small" style={{ marginTop: 10 }}>
-            Тут пусто. Добавь первый дедлайн →
+            {t.deadlines.empty}
           </T>
         </Animated.View>
       ) : (
@@ -71,7 +72,7 @@ export default function Deadlines() {
                     </T>
                     <View style={styles.metaRow}>
                       <Tag label={d.project} color={colors.textDim} />
-                      {d.tag ? <Tag label={d.tag} color={tagColor(d.tag)} /> : null}
+                      {d.tag ? <Tag label={tagLabel(d.tag)} color={tagColor(d.tag)} /> : null}
                     </View>
                   </View>
                   {!done ? (
@@ -100,7 +101,7 @@ export default function Deadlines() {
                     </Animated.View>
                   ) : (
                     <Animated.View key="done" entering={fadeIn}>
-                      <Tag label="Готово" color={colors.textFaint} />
+                      <Tag label={t.common.done} color={colors.textFaint} />
                     </Animated.View>
                   )}
                 </DimView>
@@ -120,7 +121,7 @@ export default function Deadlines() {
           else addDeadline(payload);
           setEditing(null);
         }}
-        onDelete={(id) => confirm('Удалить дедлайн?', '', () => { removeDeadline(id); setEditing(null); })}
+        onDelete={(id) => confirm(t.deadlines.deleteQ, '', () => { removeDeadline(id); setEditing(null); })}
       />
     </Screen>
   );
@@ -151,10 +152,10 @@ function DeadlineSheet({
     <Sheet
       visible={visible}
       onClose={onClose}
-      title={existing ? 'Дедлайн' : 'Новый дедлайн'}
+      title={existing ? t.deadlines.sheet : t.deadlines.sheetNew}
       footer={
         <Button
-          title={existing ? 'Сохранить' : 'Добавить дедлайн'}
+          title={existing ? t.common.save : t.deadlines.add}
           tone="red"
           disabled={!valid}
           onPress={() =>
@@ -166,12 +167,12 @@ function DeadlineSheet({
         />
       }
     >
-      <Field label="Что нужно сделать" value={title} onChangeText={setTitle} placeholder="Напр. Финальный кейс" autoFocus />
-      <Field label="Проект" value={project} onChangeText={setProject} placeholder="Напр. Portfolio" />
-      <ChipSelect label="Тег" options={TAG_OPTIONS} value={tag} onChange={setTag} />
-      <DateField label="Дедлайн" value={date} onChange={setDate} />
+      <Field label={t.deadlines.what} value={title} onChangeText={setTitle} placeholder={t.deadlines.whatPh} autoFocus />
+      <Field label={t.common.project} value={project} onChangeText={setProject} placeholder={t.deadlines.projectPh} />
+      <ChipSelect label={t.common.tag} options={TAG_OPTIONS} value={tag} onChange={setTag} format={tagLabel} />
+      <DateField label={t.common.deadline} value={date} onChange={setDate} />
       {existing ? (
-        <Button title="Удалить" tone="ghost" style={{ marginTop: 10 }} onPress={() => onDelete(existing.id)} />
+        <Button title={t.common.delete} tone="ghost" style={{ marginTop: 10 }} onPress={() => onDelete(existing.id)} />
       ) : null}
     </Sheet>
   );

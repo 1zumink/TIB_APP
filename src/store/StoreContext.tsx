@@ -5,8 +5,14 @@ import { SEED } from './seed';
 import { composeName } from '../lib/member';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { useSupabaseStore } from './useSupabaseStore';
+import { lang } from '../lib/i18n';
 
-const STORAGE_KEY = 'tib.app.data.v1';
+/**
+ * Each language keeps its own local copy: the demo is seeded per language, and
+ * the portfolio opens both from one origin — sharing a key would show the
+ * Russian team to an English visitor who saw the Russian demo first.
+ */
+const STORAGE_KEY = lang === 'en' ? 'tib.app.data.v1.en' : 'tib.app.data.v1';
 
 /**
  * Bring a saved blob up to the current shape.

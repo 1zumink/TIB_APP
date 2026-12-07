@@ -18,7 +18,11 @@ import Animated, {
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, space, type } from '../theme';
 import { T } from './ui';
-import { WEEKDAYS_RU, fmtLong, parseISO, toISO, todayISO } from '../lib/date';
+import { WEEKDAYS, fmtLong, parseISO, toISO, todayISO } from '../lib/date';
+import { locale, t } from '../lib/i18n';
+
+/** Calendar header, Monday first to match the grid below. */
+const WEEK_HEADER = [...WEEKDAYS.slice(1), WEEKDAYS[0]];
 
 const AnimatedInput = Animated.createAnimatedComponent(TextInput);
 const clamp01 = (v: number) => {
@@ -104,7 +108,7 @@ export function DateField({
   for (let i = 0; i < startWeekday; i++) cells.push(null);
   for (let d = 1; d <= daysInMonth; d++) cells.push(d);
 
-  const monthName = first.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+  const monthName = first.toLocaleDateString(locale, { month: 'long', year: 'numeric' });
   const today = todayISO();
 
   const step = (delta: number) => {
@@ -131,7 +135,7 @@ export function DateField({
           </Pressable>
         </View>
         <View style={styles.weekRow}>
-          {WEEKDAYS_RU.map((w) => (
+          {WEEK_HEADER.map((w) => (
             <T key={w} variant="small" style={styles.weekCell}>
               {w}
             </T>
@@ -157,7 +161,7 @@ export function DateField({
         </MonthGrid>
         {value ? (
           <T variant="small" style={{ marginTop: 6 }}>
-            Выбрано: {fmtLong(value)}
+            {t.form.selected(fmtLong(value))}
           </T>
         ) : null}
       </View>
@@ -231,11 +235,14 @@ export function ChipSelect<T extends string>({
   options,
   value,
   onChange,
+  format,
 }: {
   label: string;
   options: readonly T[];
   value: T;
   onChange: (v: T) => void;
+  /** What a chip shows when the stored value differs from the label. */
+  format?: (v: T) => string;
 }) {
   return (
     <View style={{ marginBottom: space.lg }}>
@@ -247,7 +254,7 @@ export function ChipSelect<T extends string>({
           {options.map((o) => (
             <AnimatedSegment
               key={o}
-              label={o}
+              label={format ? format(o) : o}
               active={o === value}
               onPress={() => onChange(o)}
               activeBg={colors.white}

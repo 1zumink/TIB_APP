@@ -20,7 +20,8 @@ import { useStore } from '@/store/StoreContext';
 import { colors, radius, space } from '@/theme';
 import { countdown, fmtShort } from '@/lib/date';
 import { confirm } from '@/lib/confirm';
-import { NO_TAG, TAG_OPTIONS, tagColor } from '@/lib/tags';
+import { NO_TAG, TAG_OPTIONS, tagColor, tagLabel } from '@/lib/tags';
+import { t } from '@/lib/i18n';
 import { Member, Task } from '@/types';
 
 type Filter = 'open' | 'mine' | 'all' | 'done';
@@ -35,19 +36,19 @@ export default function Tasks() {
 
   const list = useMemo(() => {
     let arr = [...data.tasks];
-    if (filter === 'open') arr = arr.filter((t) => t.status === 'open');
-    if (filter === 'done') arr = arr.filter((t) => t.status === 'done');
-    if (filter === 'mine') arr = arr.filter((t) => t.assignees.includes(me.id));
+    if (filter === 'open') arr = arr.filter((x) => x.status === 'open');
+    if (filter === 'done') arr = arr.filter((x) => x.status === 'done');
+    if (filter === 'mine') arr = arr.filter((x) => x.assignees.includes(me.id));
     return arr.sort((a, b) => b.createdAt - a.createdAt);
   }, [data.tasks, filter, me.id]);
 
   return (
     <Screen fab={<Fab onPress={() => setForm('new')} />}>
       <View style={styles.filters}>
-        <Pill label="Открытые" active={filter === 'open'} onPress={() => setFilter('open')} />
-        <Pill label="Мои" active={filter === 'mine'} onPress={() => setFilter('mine')} />
-        <Pill label="Все" active={filter === 'all'} onPress={() => setFilter('all')} />
-        <Pill label="Готово" active={filter === 'done'} onPress={() => setFilter('done')} />
+        <Pill label={t.tasks.open} active={filter === 'open'} onPress={() => setFilter('open')} />
+        <Pill label={t.tasks.mine} active={filter === 'mine'} onPress={() => setFilter('mine')} />
+        <Pill label={t.common.all} active={filter === 'all'} onPress={() => setFilter('all')} />
+        <Pill label={t.common.done} active={filter === 'done'} onPress={() => setFilter('done')} />
       </View>
 
       {/* No wrapper keyed on `filter`: remounting the list would replace every
@@ -57,32 +58,32 @@ export default function Tasks() {
         <Animated.View style={{ paddingTop: 60, alignItems: 'center' }} entering={fadeIn} exiting={fadeOut}>
           <Ionicons name="checkbox-outline" size={34} color={colors.textFaint} />
           <T variant="small" style={{ marginTop: 10 }}>
-            Нет тасок в этом фильтре
+            {t.tasks.empty}
           </T>
         </Animated.View>
       ) : (
-        list.map((t, index) => {
-          const crew = t.assignees.map((a) => memberById(a)).filter(Boolean) as Member[];
-          const mine = t.assignees.includes(me.id);
-          const done = t.status === 'done';
+        list.map((task, index) => {
+          const crew = task.assignees.map((a) => memberById(a)).filter(Boolean) as Member[];
+          const mine = task.assignees.includes(me.id);
+          const done = task.status === 'done';
           return (
-            <MotionRow key={t.id} index={index}>
-              <Pressable onPress={() => setDetail(t)}>
+            <MotionRow key={task.id} index={index}>
+              <Pressable onPress={() => setDetail(task)}>
                 <DimView dim={done ? 0.55 : 1} style={styles.card}>
                   <View style={styles.cardTop}>
                     <View style={{ flex: 1 }}>
                       <T variant="title" style={done ? { textDecorationLine: 'line-through' } : null}>
-                        {t.title}
+                        {task.title}
                       </T>
                       <T variant="small" numberOfLines={2} style={{ marginTop: 6 }}>
-                        {t.description}
+                        {task.description}
                       </T>
                     </View>
-                    {t.tag ? <Tag label={t.tag} color={tagColor(t.tag)} /> : null}
-                    {t.date ? (
+                    {task.tag ? <Tag label={tagLabel(task.tag)} color={tagColor(task.tag)} /> : null}
+                    {task.date ? (
                       <View style={styles.datePill}>
                         <T variant="small" color={colors.red} style={{ fontWeight: '800' }}>
-                          {countdown(t.date).text}
+                          {countdown(task.date).text}
                         </T>
                       </View>
                     ) : null}
@@ -91,18 +92,18 @@ export default function Tasks() {
                   <View style={styles.cardBottom}>
                     {/* Status text and action swap by key, so claiming a task
                         cross-fades in place instead of blinking to new copy. */}
-                    <Animated.View key={`s-${t.status}`} entering={fadeIn}>
+                    <Animated.View key={`s-${task.status}`} entering={fadeIn}>
                       {done ? (
                         <Tag
-                          label={`Сделали: ${crew.map((c) => c.name).join(', ') || '—'}`}
+                          label={t.tasks.doneBy(crew.map((c) => c.name).join(', ') || '—')}
                           color={colors.textFaint}
                         />
                       ) : crew.length ? (
                         <View style={styles.assigneeRow}>
                           <AvatarStack members={crew} size={22} max={3} />
                           <T variant="small" style={{ marginLeft: 8 }}>
-                            {crew.length > 1 ? `Делают ${crew.length}` : `Делает ${crew[0].name}`}
-                            {mine ? ' · ты' : ''}
+                            {crew.length > 1 ? t.tasks.doingMany(crew.length) : t.tasks.doingOne(crew[0].name)}
+                            {mine ? t.common.you : ''}
                           </T>
                         </View>
                       ) : (
@@ -111,31 +112,31 @@ export default function Tasks() {
                               asking to be picked up — so it breathes */}
                           <PulseDot size={8} />
                           <T variant="small" color={colors.red} style={{ fontWeight: '700' }}>
-                            Свободна
+                            {t.tasks.free}
                           </T>
                         </View>
                       )}
                     </Animated.View>
 
-                    <Animated.View key={`a-${t.status}-${mine}`} entering={fadeIn}>
+                    <Animated.View key={`a-${task.status}-${mine}`} entering={fadeIn}>
                       {done ? null : mine ? (
                         <Pressable
                           style={[styles.claimBtn, { backgroundColor: colors.surfaceHi }]}
                           onPress={() => {
                             haptics.success();
-                            completeTask(t.id);
+                            completeTask(task.id);
                           }}
                         >
                           <T variant="small" color="#fff" style={{ fontWeight: '800' }}>
-                            Готово ✓
+                            {t.tasks.doneBtn}
                           </T>
                         </Pressable>
                       ) : (
                         /* Same action either way — the label just says whether
                            you are starting it or joining someone. */
-                        <Pressable style={styles.claimBtn} haptic="press" onPress={() => claimTask(t.id)}>
+                        <Pressable style={styles.claimBtn} haptic="press" onPress={() => claimTask(task.id)}>
                           <T variant="small" color="#fff" style={{ fontWeight: '800' }}>
-                            {crew.length ? 'Присоединиться' : 'Беру на себя'}
+                            {crew.length ? t.common.join : t.common.claim}
                           </T>
                         </Pressable>
                       )}
@@ -169,7 +170,7 @@ export default function Tasks() {
         memberById={memberById}
         authorName={detail ? memberById(detail.createdBy)?.name : undefined}
         onClose={() => setDetail(null)}
-        onEdit={() => { const t = detail; setDetail(null); setForm(t); }}
+        onEdit={() => { const current = detail; setDetail(null); setForm(current); }}
         onClaim={() => { if (detail) { claimTask(detail.id); setDetail(null); } }}
         onRelease={() => { if (detail) { releaseTask(detail.id); setDetail(null); } }}
         onTransfer={(to) => { if (detail) { transferTask(detail.id, to); setDetail(null); } }}
@@ -177,7 +178,7 @@ export default function Tasks() {
         onDelete={() => {
           if (!detail) return;
           const id = detail.id;
-          confirm('Удалить таску?', '', () => { removeTask(id); setDetail(null); });
+          confirm(t.tasks.deleteQ, '', () => { removeTask(id); setDetail(null); });
         }}
       />
     </Screen>
@@ -206,10 +207,10 @@ function TaskFormSheet({
     <Sheet
       visible={visible}
       onClose={onClose}
-      title={existing ? 'Таска' : 'Новая таска'}
+      title={existing ? t.tasks.sheet : t.tasks.sheetNew}
       footer={
         <Button
-          title={existing ? 'Сохранить' : 'Добавить таску'}
+          title={existing ? t.common.save : t.tasks.add}
           tone="red"
           disabled={!title.trim()}
           onPress={() =>
@@ -226,16 +227,16 @@ function TaskFormSheet({
         />
       }
     >
-      <Field label="Название" value={title} onChangeText={setTitle} placeholder="Что нужно сделать" autoFocus={!existing} />
-      <Field label="Описание" value={desc} onChangeText={setDesc} placeholder="Детали, ссылки, контекст" multiline />
-      <ChipSelect label="Тег" options={TAG_OPTIONS} value={tag} onChange={setTag} />
+      <Field label={t.common.title} value={title} onChangeText={setTitle} placeholder={t.tasks.titlePh} autoFocus={!existing} />
+      <Field label={t.common.description} value={desc} onChangeText={setDesc} placeholder={t.tasks.descPh} multiline />
+      <ChipSelect label={t.common.tag} options={TAG_OPTIONS} value={tag} onChange={setTag} format={tagLabel} />
       <View style={[styles.toggleRow, { marginBottom: space.lg }]}>
-        <T variant="body" style={{ fontWeight: '700' }}>Есть дедлайн</T>
+        <T variant="body" style={{ fontWeight: '700' }}>{t.tasks.hasDeadline}</T>
         <AnimatedToggle value={withDate} onToggle={() => setWithDate((v) => !v)} />
       </View>
       {withDate ? (
         <Animated.View entering={fadeIn} exiting={fadeOut}>
-          <DateField label="Дедлайн" value={date} onChange={setDate} />
+          <DateField label={t.common.deadline} value={date} onChange={setDate} />
         </Animated.View>
       ) : null}
     </Sheet>
@@ -276,7 +277,7 @@ function TaskDetailSheet({
 
   if (!shown) {
     return (
-      <Sheet visible={false} onClose={onClose} title="Таска">
+      <Sheet visible={false} onClose={onClose} title={t.tasks.sheet}>
         {null}
       </Sheet>
     );
@@ -292,13 +293,13 @@ function TaskDetailSheet({
     <Sheet
       visible={!!task}
       onClose={onClose}
-      title="Таска"
+      title={t.tasks.sheet}
       footer={
         done ? null : mine ? (
-          <Button title="Отметить готовой" tone="red" onPress={onComplete} />
+          <Button title={t.tasks.markDone} tone="red" onPress={onComplete} />
         ) : (
           <Button
-            title={crew.length ? 'Присоединиться' : 'Беру на себя'}
+            title={crew.length ? t.common.join : t.common.claim}
             tone="red"
             onPress={onClaim}
           />
@@ -307,15 +308,15 @@ function TaskDetailSheet({
     >
       <T variant="h1">{shown.title}</T>
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 12, marginBottom: 12, flexWrap: 'wrap' }}>
-        {shown.date ? <Tag label={`Дедлайн ${fmtShort(shown.date)}`} color={colors.red} /> : null}
-        {shown.tag ? <Tag label={shown.tag} color={tagColor(shown.tag)} /> : null}
-        <Tag label={`Автор: ${authorName ?? '—'}`} color={colors.textDim} />
-        {done ? <Tag label="Выполнена" color={colors.textFaint} /> : null}
+        {shown.date ? <Tag label={t.tasks.due(fmtShort(shown.date))} color={colors.red} /> : null}
+        {shown.tag ? <Tag label={tagLabel(shown.tag)} color={tagColor(shown.tag)} /> : null}
+        <Tag label={t.tasks.author(authorName ?? '—')} color={colors.textDim} />
+        {done ? <Tag label={t.tasks.completed} color={colors.textFaint} /> : null}
       </View>
 
       {shown.description ? (
         <>
-          <T variant="label" style={{ marginBottom: 6 }}>Описание</T>
+          <T variant="label" style={{ marginBottom: 6 }}>{t.common.description}</T>
           <T variant="body" color={colors.textDim} style={{ marginBottom: space.xl }}>
             {shown.description}
           </T>
@@ -323,7 +324,7 @@ function TaskDetailSheet({
       ) : null}
 
       <T variant="label" style={{ marginBottom: 10 }}>
-        {crew.length ? 'Кто делает' : 'Пока свободна'}
+        {crew.length ? t.tasks.whoDoing : t.tasks.stillFree}
       </T>
       {crew.length ? (
         <View style={{ gap: space.sm, marginBottom: space.lg }}>
@@ -332,14 +333,14 @@ function TaskDetailSheet({
               <Avatar member={m} size={26} />
               <T variant="body" style={{ flex: 1, marginLeft: space.md, fontWeight: '600' }}>
                 {m.name}
-                {m.id === meId ? ' · ты' : ''}
+                {m.id === meId ? t.common.you : ''}
               </T>
             </View>
           ))}
         </View>
       ) : (
         <View style={{ marginBottom: space.lg }}>
-          <T variant="small">Никто ещё не взял — можно забрать себе.</T>
+          <T variant="small">{t.tasks.nobody}</T>
         </View>
       )}
 
@@ -347,9 +348,9 @@ function TaskDetailSheet({
       {mine && !done ? (
         <>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Button title="Отказаться" tone="ghost" style={{ flex: 1 }} onPress={onRelease} />
+            <Button title={t.tasks.release} tone="ghost" style={{ flex: 1 }} onPress={onRelease} />
             <Button
-              title="Передать"
+              title={t.tasks.transfer}
               tone="light"
               icon="swap-horizontal-outline"
               style={{ flex: 1 }}
@@ -359,7 +360,7 @@ function TaskDetailSheet({
           {handing ? (
             <Animated.View entering={fadeIn} exiting={fadeOut} style={{ marginTop: space.md }}>
               <T variant="label" style={{ marginBottom: 8 }}>
-                Кому передать
+                {t.tasks.transferTo}
               </T>
               <View style={{ gap: space.sm }}>
                 {candidates.map((m) => (
@@ -386,8 +387,8 @@ function TaskDetailSheet({
       ) : null}
 
       <View style={{ flexDirection: 'row', gap: 10, marginTop: space.md }}>
-        <Button title="Редактировать" tone="light" icon="create-outline" style={{ flex: 1 }} onPress={onEdit} />
-        <Button title="Удалить" tone="ghost" icon="trash-outline" style={{ flex: 1 }} onPress={onDelete} />
+        <Button title={t.tasks.edit} tone="light" icon="create-outline" style={{ flex: 1 }} onPress={onEdit} />
+        <Button title={t.common.delete} tone="ghost" icon="trash-outline" style={{ flex: 1 }} onPress={onDelete} />
       </View>
     </Sheet>
   );

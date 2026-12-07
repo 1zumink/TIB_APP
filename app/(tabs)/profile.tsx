@@ -18,6 +18,7 @@ import { ProfileSheet } from '@/components/ProfileSheet';
 import { useStore } from '@/store/StoreContext';
 import { confirm } from '@/lib/confirm';
 import { colors, radius, space, type } from '@/theme';
+import { canSwitchLang, lang, setLang, t } from '@/lib/i18n';
 
 export default function Profile() {
   const router = useRouter();
@@ -54,7 +55,7 @@ export default function Profile() {
         <View style={styles.hint}>
           <Ionicons name="finger-print" size={14} color={colors.textFaint} />
           <T variant="small" color={colors.textFaint} style={{ marginLeft: 6 }}>
-            Крути карточку пальцем
+            {t.profile.spinHint}
           </T>
         </View>
       </MotionView>
@@ -63,29 +64,29 @@ export default function Profile() {
       <MotionView delay={40} style={styles.stats}>
         <Pressable style={styles.stat} onPress={() => router.push('/deadlines')}>
           <AnimatedCount value={openDeadlines} style={type.h1} />
-          <T variant="small">дедлайнов</T>
+          <T variant="small">{t.profile.statDeadlines}</T>
         </Pressable>
         <View style={styles.statDivider} />
         <Pressable style={styles.stat} onPress={() => router.push('/tasks')}>
           <AnimatedCount value={myTasks} style={type.h1} />
-          <T variant="small">тасок</T>
+          <T variant="small">{t.profile.statTasks}</T>
         </Pressable>
         <View style={styles.statDivider} />
         <Pressable style={styles.stat} onPress={() => router.push('/worklog')}>
           <AnimatedCount value={myLogs} style={type.h1} />
-          <T variant="small">в логе</T>
+          <T variant="small">{t.profile.statLog}</T>
         </Pressable>
       </MotionView>
 
       {/* Nav links */}
       <View style={{ gap: space.md, marginTop: space.xl }}>
-        <NavRow icon="calendar" title="Общие часы работы" subtitle="Расписание co-work сессий" onPress={() => router.push('/schedule')} />
-        <NavRow icon="document-text" title="Лог работ" subtitle="История + экспорт в Excel" onPress={() => router.push('/worklog')} />
+        <NavRow icon="calendar" title={t.profile.scheduleTitle} subtitle={t.profile.scheduleSub} onPress={() => router.push('/schedule')} />
+        <NavRow icon="document-text" title={t.profile.logTitle} subtitle={t.profile.logSub} onPress={() => router.push('/worklog')} />
       </View>
 
       {/* Team roster */}
       <T variant="label" style={{ marginTop: space.xxl, marginBottom: space.md }}>
-        {mode === 'supabase' ? 'Команда' : 'Кто ты сейчас (демо-режим)'}
+        {mode === 'supabase' ? t.profile.team : t.profile.whoDemo}
       </T>
       <View style={styles.memberGrid}>
         {data.members.map((m) => (
@@ -108,7 +109,7 @@ export default function Profile() {
           <View style={[styles.dot, { backgroundColor: colors.textFaint }]} />
         )}
         <T variant="small">
-          {mode === 'supabase' ? 'Синхронизация с сервером включена' : 'Локальный режим (без синхронизации)'}
+          {mode === 'supabase' ? t.profile.syncOn : t.profile.localMode}
         </T>
       </View>
 
@@ -116,25 +117,46 @@ export default function Profile() {
         <Pressable
           style={styles.reset}
           haptic="tap"
-          onPress={() => confirm('Выйти из аккаунта?', '', () => signOut?.(), 'Выйти')}
+          onPress={() => confirm(t.profile.signOutQ, '', () => signOut?.(), t.profile.signOut)}
         >
           <Ionicons name="log-out-outline" size={18} color={colors.textDim} />
           <T variant="small" style={{ marginLeft: 8 }}>
-            Выйти
+            {t.profile.signOut}
           </T>
         </Pressable>
       ) : (
         <Pressable
           style={styles.reset}
           haptic="tap"
-          onPress={() => confirm('Сбросить данные?', 'Вернём демо-контент и удалим все изменения.', resetAll, 'Сбросить')}
+          onPress={() => confirm(t.profile.resetQ, t.profile.resetMsg, resetAll, t.profile.reset)}
         >
           <Ionicons name="refresh" size={16} color={colors.textDim} />
           <T variant="small" style={{ marginLeft: 8 }}>
-            Сбросить к демо-данным
+            {t.profile.resetLink}
           </T>
         </Pressable>
       )}
+      {/* Web only: the native app is Russian. Switching reloads the page. */}
+      {canSwitchLang ? (
+        <View style={styles.langRow}>
+          <T variant="small">{t.profile.language}</T>
+          <View style={styles.langSwitch}>
+            {(['ru', 'en'] as const).map((l) => (
+              <Pressable
+                key={l}
+                haptic={l === lang ? false : 'select'}
+                onPress={() => setLang(l)}
+                style={[styles.langOption, l === lang ? styles.langOptionOn : null]}
+              >
+                <T variant="small" color={l === lang ? colors.black : colors.textDim} style={{ fontWeight: '800' }}>
+                  {l.toUpperCase()}
+                </T>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      ) : null}
+
       {/* The card above is the preview; this is the form behind it. */}
       <ProfileSheet
         key={editSeq}
@@ -269,4 +291,19 @@ const styles = StyleSheet.create({
     marginTop: space.xxl,
   },
   dot: { width: 8, height: 8, borderRadius: 4 },
+  langRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.md,
+    marginTop: space.sm,
+  },
+  langSwitch: {
+    flexDirection: 'row',
+    backgroundColor: colors.surface,
+    borderRadius: radius.pill,
+    padding: 3,
+  },
+  langOption: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: radius.pill },
+  langOptionOn: { backgroundColor: colors.white },
 });

@@ -1,4 +1,6 @@
 import 'react-native-gesture-handler';
+// First: picks the language (?lang= / localStorage / browser) before anything renders.
+import '@/lib/i18n';
 import React, { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import Animated, {

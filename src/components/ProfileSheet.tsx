@@ -8,6 +8,7 @@ import { Button, T } from './ui';
 import { SIGNATURE_KEYS, SIGNATURE_LABELS, SignatureKey } from './cardArt';
 import { pickFromCamera, pickFromFiles, pickFromLibrary, uploadPortrait } from '../lib/photo';
 import { notify } from '../lib/confirm';
+import { t } from '../lib/i18n';
 import { nextPhoneValue } from '../lib/phone';
 import { colors, radius, space } from '../theme';
 import { Member, ProfilePatch } from '../types';
@@ -54,7 +55,7 @@ export function ProfileSheet({
       const result = await pick();
       if (!result) return; // cancelled
       if ('error' in result) {
-        notify('Не получилось', result.error);
+        notify(t.common.failed, result.error);
         return;
       }
       // Upload before showing it: the preview then proves the photo is on the
@@ -62,7 +63,7 @@ export function ProfileSheet({
       setPhotoUrl(await uploadPortrait(result.uri, member.id));
       haptics.success();
     } catch (e: any) {
-      notify('Не получилось', String(e?.message ?? e));
+      notify(t.common.failed, String(e?.message ?? e));
     } finally {
       setPicking(false);
     }
@@ -86,58 +87,58 @@ export function ProfileSheet({
     <Sheet
       visible={visible}
       onClose={onClose}
-      title="Карточка"
-      footer={<Button title="Сохранить" tone="red" loading={picking} onPress={submit} />}
+      title={t.card.title}
+      footer={<Button title={t.common.save} tone="red" loading={picking} onPress={submit} />}
     >
       <T variant="label" style={{ marginBottom: space.md }}>
-        Фото
+        {t.card.photo}
       </T>
       <View style={styles.photoRow}>
         <Image source={photoUrl ? { uri: photoUrl } : PORTRAIT} style={styles.preview} />
         <View style={styles.photoActions}>
-          <PhotoButton icon="images-outline" label="Галерея" onPress={() => runPicker(pickFromLibrary)} />
-          <PhotoButton icon="camera-outline" label="Камера" onPress={() => runPicker(pickFromCamera)} />
+          <PhotoButton icon="images-outline" label={t.card.gallery} onPress={() => runPicker(pickFromLibrary)} />
+          <PhotoButton icon="camera-outline" label={t.card.camera} onPress={() => runPicker(pickFromCamera)} />
           {/* expo-file-system's picker is a no-op on web; the gallery button
               already opens the system file dialog there. */}
           {Platform.OS === 'web' ? null : (
-            <PhotoButton icon="folder-outline" label="Файл" onPress={() => runPicker(pickFromFiles)} />
+            <PhotoButton icon="folder-outline" label={t.card.file} onPress={() => runPicker(pickFromFiles)} />
           )}
           {photoUrl ? (
-            <PhotoButton icon="close" label="Убрать" onPress={() => setPhotoUrl('')} />
+            <PhotoButton icon="close" label={t.card.removePhoto} onPress={() => setPhotoUrl('')} />
           ) : null}
         </View>
       </View>
 
       {/* Three marks came from the design; the card prints whichever is picked. */}
       <ChipSelect
-        label="Подпись"
+        label={t.card.signature}
         options={SIGNATURE_OPTIONS}
         value={SIGNATURE_LABELS[signature]}
         onChange={(label) => setSignature(keyForLabel(label))}
       />
 
       <T variant="label" style={{ marginTop: space.sm, marginBottom: space.md }}>
-        Лицевая сторона
+        {t.card.front}
       </T>
-      <Field label="Имя" value={firstName} onChangeText={setFirstName} placeholder="Илья" />
-      <Field label="Фамилия" value={lastName} onChangeText={setLastName} placeholder="Ланг" />
+      <Field label={t.card.firstName} value={firstName} onChangeText={setFirstName} placeholder={t.card.firstNamePh} />
+      <Field label={t.card.lastName} value={lastName} onChangeText={setLastName} placeholder={t.card.lastNamePh} />
       {/* Two lines, because the card prints two — not one string that wraps. */}
-      <Field label="Должность" value={role} onChangeText={setRole} placeholder="Art-Director" />
+      <Field label={t.card.role} value={role} onChangeText={setRole} placeholder="Art-Director" />
       <Field
-        label="Должность, вторая строка"
+        label={t.card.role2}
         value={roleSecondary}
         onChangeText={setRoleSecondary}
         placeholder="Product Designer"
       />
       <Field
-        label="Номер карточки"
+        label={t.card.code}
         value={code}
         onChangeText={setCode}
         placeholder="148867694252"
         keyboardType="number-pad"
       />
       <Field
-        label="Телефон"
+        label={t.card.phone}
         value={phone}
         // Brackets and dashes appear as you type; you only enter digits.
         onChangeText={(next) => setPhone(nextPhoneValue(phone, next))}
@@ -146,17 +147,17 @@ export function ProfileSheet({
       />
 
       <T variant="label" style={{ marginTop: space.sm, marginBottom: space.md }}>
-        Оборот
+        {t.card.back}
       </T>
       <Field
-        label="Личный сайт"
+        label={t.card.website}
         value={website}
         onChangeText={setWebsite}
         placeholder="iloveilyalang.com"
         autoCapitalize="none"
       />
       <Field
-        label="Тег"
+        label={t.card.handle}
         value={handle}
         onChangeText={setHandle}
         placeholder="@kkklounada"

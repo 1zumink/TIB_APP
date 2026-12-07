@@ -18,7 +18,8 @@ import { Sheet, useLastValue } from '@/components/Sheet';
 import { ChipSelect, Field } from '@/components/form';
 import { useStore } from '@/store/StoreContext';
 import { colors, radius, space } from '@/theme';
-import { WEEKDAYS_RU, WEEKDAYS_RU_FULL } from '@/lib/date';
+import { WEEKDAYS, WEEKDAYS_FULL } from '@/lib/date';
+import { t } from '@/lib/i18n';
 import { confirm } from '@/lib/confirm';
 import { WorkHour } from '@/types';
 
@@ -44,7 +45,7 @@ export default function Schedule() {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <View style={[styles.topbar, { paddingTop: insets.top + 8 }]}>
         <IconButton icon="chevron-back" tone="surface" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-        <T variant="h2">Общие часы</T>
+        <T variant="h2">{t.schedule.title}</T>
         <IconButton icon="add" tone="red" onPress={() => setForm('new')} />
       </View>
 
@@ -53,7 +54,7 @@ export default function Schedule() {
         showsVerticalScrollIndicator={false}
       >
         <T variant="body" color={colors.textDim} style={{ marginBottom: space.xl }}>
-          Слоты, когда работаем вместе. Отметься — команда увидит, кто в деле.
+          {t.schedule.intro}
         </T>
 
         {WD_ORDER.map((wd) => {
@@ -64,12 +65,12 @@ export default function Schedule() {
             <MotionView key={wd} style={{ marginBottom: space.xl }}>
               <View style={styles.dayHeader}>
                 <T variant="h2" color={isToday ? colors.red : colors.text}>
-                  {WEEKDAYS_RU_FULL[wd]}
+                  {WEEKDAYS_FULL[wd]}
                 </T>
                 {isToday ? (
                   <View style={styles.todayBadge}>
                     <T variant="small" color="#fff" style={{ fontWeight: '800' }}>
-                      сегодня
+                      {t.schedule.today}
                     </T>
                   </View>
                 ) : null}
@@ -107,7 +108,7 @@ export default function Schedule() {
         {data.workHours.length === 0 ? (
           <View style={{ alignItems: 'center', paddingTop: 40 }}>
             <Ionicons name="calendar-outline" size={34} color={colors.textFaint} />
-            <T variant="small" style={{ marginTop: 10 }}>Добавь первый общий слот →</T>
+            <T variant="small" style={{ marginTop: 10 }}>{t.schedule.empty}</T>
           </View>
         ) : null}
       </ScrollView>
@@ -122,7 +123,7 @@ export default function Schedule() {
           else addWorkHour(p);
           setForm(null);
         }}
-        onDelete={(id) => confirm('Удалить слот?', '', () => { removeWorkHour(id); setForm(null); })}
+        onDelete={(id) => confirm(t.schedule.deleteQ, '', () => { removeWorkHour(id); setForm(null); })}
       />
     </View>
   );
@@ -145,7 +146,7 @@ function AttendButton({ attending, onPress }: { attending: boolean; onPress: () 
     >
       <Animated.View key={attending ? 'in' : 'out'} entering={fadeIn}>
         <T variant="small" color="#fff" style={{ fontWeight: '800' }}>
-          {attending ? 'Я в деле ✓' : 'Отметиться'}
+          {attending ? t.common.imIn : t.schedule.signUp}
         </T>
       </Animated.View>
     </Pressable>
@@ -167,7 +168,7 @@ function WorkHourFormSheet({
 }) {
   const existing = target && target !== 'new' ? target : null;
   const [title, setTitle] = useState(existing?.title ?? '');
-  const [weekday, setWeekday] = useState<string>(existing ? WEEKDAYS_RU[existing.weekday] : 'Пн');
+  const [weekday, setWeekday] = useState<string>(WEEKDAYS[existing ? existing.weekday : 1]);
   const [start, setStart] = useState(existing?.start ?? '18:00');
   const [end, setEnd] = useState(existing?.end ?? '21:00');
 
@@ -178,33 +179,33 @@ function WorkHourFormSheet({
     <Sheet
       visible={visible}
       onClose={onClose}
-      title={existing ? 'Co-work' : 'Новый co-work'}
+      title={existing ? t.schedule.sheet : t.schedule.sheetNew}
       footer={
         <Button
-          title={existing ? 'Сохранить' : 'Добавить слот'}
+          title={existing ? t.common.save : t.schedule.add}
           tone="red"
           disabled={!valid}
           onPress={() =>
             onSubmit(
-              { title: title.trim(), weekday: WEEKDAYS_RU.indexOf(weekday), start: start.trim(), end: end.trim() },
+              { title: title.trim(), weekday: WEEKDAYS.indexOf(weekday), start: start.trim(), end: end.trim() },
               existing?.id
             )
           }
         />
       }
     >
-      <Field label="Название" value={title} onChangeText={setTitle} placeholder="Напр. Общий co-work" autoFocus={!existing} />
-      <ChipSelect label="День недели" options={WEEKDAYS_RU} value={weekday as any} onChange={(v) => setWeekday(v)} />
+      <Field label={t.common.title} value={title} onChangeText={setTitle} placeholder={t.schedule.titlePh} autoFocus={!existing} />
+      <ChipSelect label={t.schedule.weekday} options={WEEKDAYS} value={weekday as any} onChange={(v) => setWeekday(v)} />
       <View style={{ flexDirection: 'row', gap: space.md }}>
         <View style={{ flex: 1 }}>
-          <Field label="Начало" value={start} onChangeText={setStart} placeholder="18:00" />
+          <Field label={t.schedule.start} value={start} onChangeText={setStart} placeholder="18:00" />
         </View>
         <View style={{ flex: 1 }}>
-          <Field label="Конец" value={end} onChangeText={setEnd} placeholder="21:00" />
+          <Field label={t.schedule.end} value={end} onChangeText={setEnd} placeholder="21:00" />
         </View>
       </View>
       {existing ? (
-        <Button title="Удалить" tone="ghost" icon="trash-outline" style={{ marginTop: 10 }} onPress={() => onDelete(existing.id)} />
+        <Button title={t.common.delete} tone="ghost" icon="trash-outline" style={{ marginTop: 10 }} onPress={() => onDelete(existing.id)} />
       ) : null}
     </Sheet>
   );

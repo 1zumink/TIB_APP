@@ -27,7 +27,9 @@ import { colors, radius, space } from '@/theme';
 import { daysLeft, fmtLong, todayISO } from '@/lib/date';
 import { confirm } from '@/lib/confirm';
 import { EventItem } from '@/types';
+import { t, valueLabel } from '@/lib/i18n';
 
+/** Stored as the Russian label (shared with the database); shown through valueLabel. */
 const KINDS = ['Митап', 'Хакатон', 'Конференция', 'Воркшоп', 'Выставка'] as const;
 
 export default function Events() {
@@ -51,10 +53,10 @@ export default function Events() {
           <MotionRow key={e.id} index={idx}>
             <Pressable onPress={() => setForm(e)} style={[styles.card, featured ? { backgroundColor: colors.red } : null]}>
               <View style={styles.cardHead}>
-                <Tag label={e.kind} color={featured ? 'rgba(255,255,255,0.9)' : colors.red} />
+                <Tag label={valueLabel(e.kind)} color={featured ? 'rgba(255,255,255,0.9)' : colors.red} />
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <T variant="small" color={featured ? 'rgba(255,255,255,0.8)' : colors.textDim} style={{ fontWeight: '700' }}>
-                    {dl < 0 ? 'прошёл' : dl === 0 ? 'сегодня' : `через ${dl} дн`}
+                    {dl < 0 ? t.events.past : dl === 0 ? t.events.today : t.events.inDays(dl)}
                   </T>
                   <Ionicons name="create-outline" size={16} color={featured ? 'rgba(255,255,255,0.7)' : colors.textFaint} />
                 </View>
@@ -79,7 +81,7 @@ export default function Events() {
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                   {going.length ? <AvatarStack members={going} size={28} /> : null}
                   <T variant="small" color={featured ? 'rgba(255,255,255,0.85)' : colors.textDim} style={{ marginLeft: going.length ? 10 : 0 }}>
-                    {going.length ? `${going.length} идёт` : 'пока никто'}
+                    {going.length ? t.events.going(going.length) : t.events.nobody}
                   </T>
                 </View>
                 <GoButton going={iGo} featured={featured} onPress={() => toggleGoing(e.id)} />
@@ -99,7 +101,7 @@ export default function Events() {
           else addEvent(p);
           setForm(null);
         }}
-        onDelete={(id) => confirm('Удалить ивент?', '', () => { removeEvent(id); setForm(null); })}
+        onDelete={(id) => confirm(t.events.deleteQ, '', () => { removeEvent(id); setForm(null); })}
       />
     </Screen>
   );
@@ -146,7 +148,7 @@ function GoButton({
     >
       <Animated.View key={going ? 'in' : 'out'} entering={fadeIn}>
         <Animated.Text style={[{ fontSize: 13, lineHeight: 17, fontWeight: '800' }, fg]}>
-          {going ? 'Я иду ✓' : 'Я иду'}
+          {going ? t.events.goOn : t.events.go}
         </Animated.Text>
       </Animated.View>
     </Pressable>
@@ -176,22 +178,22 @@ function EventFormSheet({
     <Sheet
       visible={visible}
       onClose={onClose}
-      title={existing ? 'Ивент' : 'Новый ивент'}
+      title={existing ? t.events.sheet : t.events.sheetNew}
       footer={
         <Button
-          title={existing ? 'Сохранить' : 'Добавить ивент'}
+          title={existing ? t.common.save : t.events.add}
           tone="red"
           disabled={!title.trim() || !location.trim()}
           onPress={() => onSubmit({ title: title.trim(), kind, date, location: location.trim() }, existing?.id)}
         />
       }
     >
-      <Field label="Название" value={title} onChangeText={setTitle} placeholder="Напр. Design Weekend" autoFocus={!existing} />
-      <ChipSelect label="Тип" options={KINDS} value={kind as any} onChange={(v) => setKind(v)} />
-      <Field label="Место" value={location} onChangeText={setLocation} placeholder="Город, площадка или «Онлайн»" />
-      <DateField label="Дата" value={date} onChange={setDate} />
+      <Field label={t.common.title} value={title} onChangeText={setTitle} placeholder={t.events.titlePh} autoFocus={!existing} />
+      <ChipSelect label={t.events.kind} options={KINDS} value={kind as any} onChange={(v) => setKind(v)} format={valueLabel} />
+      <Field label={t.events.place} value={location} onChangeText={setLocation} placeholder={t.events.placePh} />
+      <DateField label={t.common.date} value={date} onChange={setDate} />
       {existing ? (
-        <Button title="Удалить" tone="ghost" icon="trash-outline" style={{ marginTop: 10 }} onPress={() => onDelete(existing.id)} />
+        <Button title={t.common.delete} tone="ghost" icon="trash-outline" style={{ marginTop: 10 }} onPress={() => onDelete(existing.id)} />
       ) : null}
     </Sheet>
   );

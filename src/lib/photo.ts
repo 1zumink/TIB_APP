@@ -2,6 +2,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 import { Directory, File, Paths } from 'expo-file-system';
 import { supabase } from './supabase';
+import { t } from './i18n';
 
 /** Where picked portraits are kept. */
 const FOLDER = 'card-photos';
@@ -49,14 +50,14 @@ const first = (result: ImagePicker.ImagePickerResult): PickResult => {
 /** Photos already on the phone. */
 export async function pickFromLibrary(): Promise<PickResult> {
   const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (!permission.granted) return { error: 'Нет доступа к галерее' };
+  if (!permission.granted) return { error: t.photo.noLibrary };
   return first(await ImagePicker.launchImageLibraryAsync(OPTIONS));
 }
 
 /** A new photo, taken now. */
 export async function pickFromCamera(): Promise<PickResult> {
   const permission = await ImagePicker.requestCameraPermissionsAsync();
-  if (!permission.granted) return { error: 'Нет доступа к камере' };
+  if (!permission.granted) return { error: t.photo.noCamera };
   return first(await ImagePicker.launchCameraAsync(OPTIONS));
 }
 
